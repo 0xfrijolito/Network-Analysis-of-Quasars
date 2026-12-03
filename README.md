@@ -55,13 +55,16 @@ Network-Analysis-of-Quasars/
 │       └── quasars_with_communities.csv          # Referencia v1 usada únicamente en la ablación A0
 ├── results/
 │   ├── audit/referee_report.md                   # Auditoría interna adversarial (VERDICT: APPROVED)
-│   ├── figures/sota_01..04_*.pdf                 # 10 figuras vectoriales (300 dpi)
+│   ├── figures/
+│   │   ├── composite/                            # 10 figuras multipanel vectoriales (300 dpi)
+│   │   └── panels/                               # 48 subfiguras individuales listas para LaTeX
 │   └── tables/                                   # Tablas CSV y LaTeX (.tex) sincronizadas
 ├── docs/
 │   ├── documentation/                            # Especificaciones matemáticas (datos, correcciones y grafo)
 │   └── papers/REFERENCES.md                      # Índice de referencias bibliográficas
 ├── paper/
 │   └── manuscript_draft.md                       # Borrador completo de artículo (estilo MNRAS/A&A)
+├── config.yaml                                   # Configuración centralizada (rutas, seed, paleta y hardware)
 ├── SPEC.md                                       # Especificación y Quality Gates del proyecto
 ├── requirements.txt                              # Dependencias verificadas
 └── README.md

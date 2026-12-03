@@ -1,0 +1,101 @@
+# =============================================================================
+# Configuración Maestra — Network Analysis of Quasars (SOTA v2)
+# Todas las rutas son relativas a la raíz del proyecto (PROJECT_ROOT).
+# Credenciales o API keys (si se añaden en el futuro) van únicamente en `.env`.
+# =============================================================================
+
+project:
+  name: "Network-Analysis-of-Quasars"
+  version: "2.0"
+  seed: 42
+
+paths:
+  raw_phot_fits: "data/raw/DR16Q_v4.fits"
+  raw_spec_fits: "data/raw/dr16q_prop_May01_2024.fits.gz"
+  dustmaps_dir: "data/dustmaps"
+  processed_dir: "data/processed"
+  primary_parquet: "data/processed/dr16q_sota_nir_33k.parquet"
+  extended_parquet: "data/processed/dr16q_sota_optmir_96k.parquet"
+  spec_clean_parquet: "data/processed/dr16q_spec_clean.parquet"
+  communities_primary_parquet: "data/processed/sota_communities_33k.parquet"
+  communities_extended_parquet: "data/processed/sota_communities_96k.parquet"
+  archetypes_csv: "data/processed/sota_archetypes_top10.csv"
+  v1_legacy_csv: "data/processed/quasars_with_communities.csv"
+  tables_dir: "results/tables"
+  figures_dir: "results/figures"
+  figures_composite: "results/figures/composite"
+  figures_panels: "results/figures/panels"
+
+hardware:
+  # Intel i7 14th Gen (28 hilos lógicos) + NVIDIA RTX 4060 (8 GB VRAM)
+  cpu_n_jobs: -1
+  joblib_backend: "loky"
+  numba_parallel: true
+  use_gpu: true
+  gpu_device: "cuda:0"
+
+plotting:
+  dpi: 300
+  font_family: "serif"
+  palette_communities:
+    - "#1f77b4"  # C0: Blue / Hot-Dust Core
+    - "#ff7f0e"  # C1: Host-Diluted / MIR-Blue / Hot-Dust-Poor
+    - "#2ca02c"  # C2: Mod.-Reddened / Warm-Torus Transition
+    - "#d62728"  # C3: Dust-Reddened Red QSOs
+    - "#9467bd"  # Extra / C4
+  cmap_density: "magma"
+  cmap_diverging: "RdBu_r"
+  cmap_continuous: "viridis"
+  cmap_redshift: "plasma"
+
+selection:
+  z_min: 0.05
+  z_max: 3.0
+  sn_min: 10.0
+  sdss_mag_min: 0.0
+  sdss_mag_max: 30.0
+  sdss_err_max: 1.0
+  wise_err_max: 0.5
+  nir_err_clip_min: 0.005
+  nir_err_clip_max: 0.5
+  rolling_window_primary: 501
+  rolling_window_extended: 601
+  extreme_outlier_sigma: 15.0
+
+graph:
+  sigma_sys: 0.05
+  primary:
+    k_cand: 120
+    k_nn: 50
+    k_scale: 15
+    cknn_delta: 1.50
+    n_eigenvectors: 20
+    optimal_k: 4
+    n_seeds_stability: 15
+    diffusion_t: 1
+    archetype_top_n: 10
+    archetype_min_prob: 0.80
+  extended:
+    k_cand: 50
+    k_nn: 30
+    k_scale: 10
+    cknn_delta: 1.50
+    leiden_resolution: 0.30
+
+validation:
+  n_bootstrap: 1000
+  match_dz: 0.05
+  match_dlbol: 0.15
+  match_dw2: 0.15
+  bal_z_min: 1.5
+  host_z_max: 0.8
+  sed_z_window: [1.2, 1.6]
+  z_bins: [[0.05, 0.7], [0.7, 1.3], [1.3, 2.0], [2.0, 3.0]]
+  fdr_alpha: 0.05
+
+benchmarks:
+  mc_nystrom_runs: 50
+  mc_full_rebuild_runs: 10
+  som_grid: [10, 10]
+  hdbscan_min_cluster_size: 15
+  hdbscan_min_samples: 5

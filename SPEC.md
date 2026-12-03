@@ -4,8 +4,6 @@
 **Título científico objetivo:** *Redshift-Invariant Photometric Network Analysis of Quasars: Uncovering Intrinsic AGN Subpopulations via Uncertainty-Aware Adaptive Graphs and Diffusion Maps on SDSS DR16Q*
 **Audiencia objetivo:** Artículo publicable (*MNRAS*, *A&A* o *Astronomy & Computing*), 100% reproducible, modular y ejecutado/verificado de extremo a extremo por un equipo coordinado de agentes LLM.
 
----
-
 ## 1. Misión Científica y Preguntas de Investigación
 
 ### 1.1 Hipótesis central
