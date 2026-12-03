@@ -1,94 +1,114 @@
-# Topología del Espacio Latente Fotométrico: Taxonomía No Supervisada de Cuásares
+# Network Analysis of Quasars
 
-![Python](https://img.shields.io/badge/python-3.8+-blue.svg)
-![Jupyter](https://img.shields.io/badge/Jupyter-Notebook-orange.svg)
+![Python](https://img.shields.io/badge/python-3.10+-blue.svg)
+![Jupyter](https://img.shields.io/badge/Jupyter-Notebooks-orange.svg)
 ![License](https://img.shields.io/badge/license-MIT-green.svg)
 ![Status](https://img.shields.io/badge/status-research-blueviolet)
 
-## 📖 Abstract / Descripción
-
-Este proyecto presenta un pipeline de Machine Learning **completamente no supervisado** diseñado para el análisis topológico y la clasificación taxonómica de Cuásares (Núcleos Galácticos Activos - AGNs). Utilizando **exclusivamente datos fotométricos**, este repositorio demuestra que es posible redescubrir la taxonomía compleja de los AGNs y posiblemente aislar poblaciones anómalas.
-
-A través del mapeo topológico y del espacio latente de sus colores fotométricos, el proyecto prescinde por completo de la necesidad de espectroscopía previa o etiquetas de entrenamiento, revelando eficazmente la estructura subyacente de la población de cuásares a partir del *manifold* de sus observaciones en múltiples bandas.
-
-## ⚙️ Arquitectura del Pipeline
-
-El ciclo de vida del análisis se articula en tres etapas fundamentales:
-
-### 1. Preprocesamiento Físico
-- **Unificación de Sistemas Fotométricos:** Armonización de las bandas observacionales (GALEX, 2MASS, WISE y UKIDSS) al ecosistema global de magnitudes AB, asegurando un manifold físicamente coherente en todas sus fronteras espectrales.
-- **K-Correction:** Cálculo de magnitudes absolutas rest-frame aplicando corrección basada en templates empíricos compuestos de cuásares (ej. Vanden Berk et al. 2001, Selsing et al. 2016), lidiando de forma robusta con la inmensa dispersión en redshift ($z$).
-- **Imputación Inteligente:** Manejo físico-matemático de flujos fotométricos negativos o nulos para prevenir sesgos de supervivencia (*survival bias*), revelando poblaciones ocultas por fuerte oscurecimiento intrínseco.
-- **Transformación de Dimensionalidad:** Construcción del espacio original de características basado en índices de color.
-
-### 2. Modelado Topológico
-- **Reducción de Dimensionalidad (UMAP):** Proyección matemática utilizando el algoritmo *Uniform Manifold Approximation and Projection*. Se calibró específicamente con la métrica de Manhattan ($L_1$), confiriendo al modelo una **alta robustez estructural frente a outliers astrofísicos** extremos que abundan en los catálogos observacionales.
-
-### 3. Aprendizaje sobre Grafos (*Graph Learning*)
-- **Construcción del Grafo:** Formulación de un grafo de similitud k-NN, finamente ponderado mediante un Heat Kernel (Gaussiano) que promueve transiciones analíticas suaves en todo el manifold fotométrico.
-- **Clustering Topológico:** Implementación del Clustering Espectral, estabilizando el tejido de datos subyacente en 8 comunidades distintas.
+Análisis no supervisado de poblaciones de cuásares del catálogo **SDSS DR16Q** mediante **teoría espectral de grafos y *Diffusion Maps*** usando exclusivamente fotometría multibanda (óptico–NIR–MIR).
 
 ---
 
-## 🔬 Hallazgos y Resultados de Validación
+## Idea Principal
 
-La clusterización espectral sobre el manifold, evaluada y optimizada utilizando la métrica de **Modularidad (Q)**, estabilizó la topología en **8 comunidades distintas** ($Q \approx 0.86$). El análisis jerárquico de los regímenes de emisión (IR, Óptico y UV) demostró que el modelo redescubre exitosamente la taxonomía astrofísica clásica de los núcleos activos:
+Los métodos fotométricos tradicionales para clasificar cuásares suelen mezclarse con el **desplazamiento al rojo ($z$)** (por K-correcciones imperfectas y líneas de emisión cruzando filtros) y tratan los errores observacionales de forma uniforme.
 
-- **Cuásares Estándar (Comunidades 1 y 4):** Población de referencia dominada por emisión sincrotrón/disco óptica y continuo UV impecable, libre de contaminación o extinción.
-- **AGNs Enrojecidos / Oscurecidos (Comunidades 2 y 6):** Sub-poblaciones caracterizadas por un robusto exceso térmico infrarrojo (dominancia del toroide) y atenuación estadísticamente significativa de las bandas ópticas.
-- **AGNs Diluidos por su Galaxia / Seyferts (Comunidades 3 y 5):** Población marginal donde la emisión del núcleo activo decae frente al flujo estelar de la galaxia anfitriona, alterando el índice W1-W2.
-Estos hallazgos demuestran la viabilidad de inferir propiedades intrínsecas complejas sin mediar espectroscopía previa.
+Este proyecto propone un *pipeline* autocontenido en 4 notebooks que resuelve ambos problemas:
 
-### 📊 Validación Espectroscópica Independiente
+1. **Invarianza al redshift por construcción ($\Delta c(z)$):** En lugar de K-correcciones de un solo *template*, se calculan excesos de color normalizados respecto a la mediana y MAD móviles en $z$ sobre colores linealmente independientes (SDSS + UKIDSS/2MASS calibrados + WISE), reduciendo la varianza explicada por redshift en **134×** ($\varepsilon^2(z) = 0.00335$).
+2. **Grafo adaptativo consciente de incertidumbre:** Se construye un grafo **Continuous $k$-NN (CkNN)** con pesos *Self-Tuning* ($\sigma_i \sigma_j$) y distancias ponderadas por las incertidumbres fotométricas reales de cada banda, seguido de **Diffusion Maps** y **GMM** para obtener comunidades suaves con incertidumbre calibrada y detección de anomalías (dejando UMAP 2D solo para visualización).
+3. **Validación astrofísica ciega:** Sin usar espectroscopía, radio ni rayos X durante el entrenamiento, se evalúan las comunidades resultantes frente a **Radio FIRST**, **vientos BAL**, **Rayos X (`XMM`/`2RXS`)** y propiedades espectroscópicas de **Wu & Shen (2022)** emparejadas 1-a-1 en $(z, L_{\mathrm{bol}})$ y en MIR libre de polvo.
+4. **Robustez y *benchmarks*:** Propagación Monte Carlo de errores fotométricos, estudio de ablación y comparación justa contra `K-Means`, `GMM`, `HDBSCAN`, `SOM` y cortes fotométricos clásicos 2D.
 
-Para corroborar rigurosamente la naturaleza causal de estos clústeres latentes puramente fotométricos, la partición fue contrastada *a posteriori* utilizando propiedades espectrales (completamente ignoradas por las fases previas del Pipeline). 
+---
 
-Las pruebas no paramétricas globales de **Kruskal-Wallis** confirmaron diferencias estadísticamente significativas ($p$-valor $\to 0$) a través de toda la taxonomía encontrada en dimensiones clave del Núcleo Activo:
-- Escala del Motor Central: Masa del Agujero Negro Supermasivo (`LOGMBH`), Luminosidad Bolométrica (`LOGLBOL`) y la Tasa de Eddington (`LOGLEDD_RATIO`).
-- Cinemática del *Broad Line Region* (BLR): Anchuras equivalentes (EW) y FWHM de flujos iónicos masivos (`CIV`, `MgII`, `H-Beta`).
+## Resultados Clave (Muestra Primaria $N = 31{,}232$ y Extendida $N = 96{,}738$)
 
-![AAA](results/figures/propiedades_fisicas_ecdf.png)
+El grafo primario (**31,231** cuásares en la GCC, 9 colores $\Delta c(z)$) identifica **4 comunidades intrínsecas** ($\varepsilon^2(Z) = 0.00335$, `Seed_ARI = 0.9794`, `Cross_k_ARI = 0.9246`, replicadas en **96,738** cuásares con Leiden):
 
-El consecuente análisis *post-hoc* empleando la métrica computacional **Delta de Cliff ($|d|$)** expuso tamaños de efecto (effect sizes) inmensos entre ciertas comunidades segregadas, demostrando matemáticamente que la topología fotométrica descubierta está inequívocamente anclada a las variables fundamentales y termodinámicas del AGN.
+| Comunidad | $N$ (%) | $z_{\mathrm{med}}$ | Perfil Fotométrico | Validación Ciega (vs. `C0` emparejado en $z, L_{\mathrm{bol}}$) |
+| :--- | :---: | :---: | :--- | :--- |
+| **C0** | 11,718 (37.5%) | 1.24 | Núcleo Azul / Polvo Caliente | Control de referencia (Radio `3.85%`, BAL `19.4%`, `Hβ` Pop A) |
+| **C1** | 9,287 (29.7%) | 1.24 | Diluido por Galaxia / Pobre en Polvo Caliente | Radio **`2.85×`** (mayor radio-loudness `log10 R = 1.82`), sin exceso `BI_CIV` (`1.02×`), déficit MIR `+0.35 mag`, `Hβ` Pop B |
+| **C2** | 6,255 (20.0%) | 1.37 | Transición Moderadamente Enrojecida | Radio **`2.33×`**, BAL **`2.47×`**, `BI_CIV` **`6.83×`**, polvo SMC $E(B-V) = 0.046\;\mathrm{mag}$ |
+| **C3** | 3,971 (12.7%) | 1.22 | **Cuásares Rojos (*Red QSOs*)** | Radio **`5.10×`** (**`3.46×`** en MIR), BAL **`3.32×`**, `BI_CIV` **`9.82×`**, Rayos X **`0.59×`** (absorbidos), polvo SMC $E(B-V) = 0.112\;\mathrm{mag}$ |
 
-## 📁 Estructura del Proyecto
+* **Anomalía topológica única fuera de la GCC:** El algoritmo aísla automáticamente a `091345.49+405628.1` (**IRAS 09104+4109**, un cuásar hiperluminoso oscurecido y radio-brillante clásico).
+* **Estabilidad Monte Carlo:** `MC_ARI = 0.7735` (#1 frente a los 5 *baselines*; `0.00%` de saltos entre `C3` y `C0`), con la entropía analítica del GMM calibrando la probabilidad empírica de cambio ($\rho_S = +0.658$).
+
+---
+
+## Estructura del Repositorio
 
 ```text
 Network-Analysis-of-Quasars/
-├── data/                  # Datasets fotométricos, metadata y catálogos (SDSS DR16Q)
-├── docs/                  # Documentación teórica, diagramas y artículos de referencia
-├── notebooks/             # Workspace iterativo para EDA y modelamiento
-│   ├── photometric_cleaning.ipynb   # Limpieza, armonización fotométrica (AB) y K-corrections
-│   ├── photometric_analisis.ipynb   # Análisis exploratorio profundo (EDA) de colores fotométricos
-│   ├── photometric_graph.ipynb      # Grafo k-NN, reducciones UMAP y extración topológica (Leiden)
-│   └── spectroscopic_analisis.ipynb # Contraste y validación causal usando propiedades espectroscópicas
-├── results/               # Salidas de clusters, métricas, gráficas y embeddings
-├── scripts/               # Scripts de ejecución modularizada
-│   └── data_merge.py      # Cruce posicional de tablas fotométricas/espectroscópicas
-├── venv/                  # Entorno virtual local (ignorado en git)
-├── requirements.txt       # Control de dependencias de Python
-└── README.md              # Este archivo
+├── notebooks/
+│   ├── 01_data_curation_and_delta_colors.ipynb   # Curación DR16Q, UKIDSS+2MASS AB, extinción SF11 y Δc(z)
+│   ├── 02_adaptive_graph_and_diffusion.ipynb     # Grafo CkNN ponderado por error, Diffusion Maps, GMM y Leiden 96k
+│   ├── 03_blind_multilambda_validation.ipynb     # Validación ciega Radio/BAL/Rayos X, Wu & Shen (2022) y SEDs SMC
+│   └── 04_mc_robustness_and_baselines.ipynb      # Propagación Monte Carlo, ablaciones y 5 baselines
+├── scripts/
+│   └── download_dustmaps.py                      # Descarga de mapas SFD98 (NGP/SGP) en data/dustmaps/
+├── data/
+│   └── processed/
+│       ├── sota_archetypes_top10.csv             # 40 arquetipos centrales (top-10 por comunidad)
+│       └── quasars_with_communities.csv          # Referencia v1 usada únicamente en la ablación A0
+├── results/
+│   ├── audit/referee_report.md                   # Auditoría interna adversarial (VERDICT: APPROVED)
+│   ├── figures/sota_01..04_*.pdf                 # 10 figuras vectoriales (300 dpi)
+│   └── tables/                                   # Tablas CSV y LaTeX (.tex) sincronizadas
+├── docs/
+│   ├── documentation/                            # Especificaciones matemáticas (datos, correcciones y grafo)
+│   └── papers/REFERENCES.md                      # Índice de referencias bibliográficas
+├── paper/
+│   └── manuscript_draft.md                       # Borrador completo de artículo (estilo MNRAS/A&A)
+├── SPEC.md                                       # Especificación y Quality Gates del proyecto
+├── requirements.txt                              # Dependencias verificadas
+└── README.md
 ```
 
 ---
 
-## 🛠️ Instalación y Requisitos
-
-Para replicar el entorno de ejecución aislando los paquetes de análisis (como `umap-learn`, `igraph`, `leidenalg`, `astropy`, etc.):
+## Instalación y Reproducción
 
 ```bash
-# 1. Clonar este repositorio
-git clone https://github.com/tu-usuario/Network-Analysis-of-Quasars.git
+# 1. Clonar el repositorio
+git clone https://github.com/<tu-usuario>/Network-Analysis-of-Quasars.git
 cd Network-Analysis-of-Quasars
 
-# 2. Crear y activar tu entorno virtual
-python -m venv venv
+# 2. Crear y activar entorno virtual
+python3 -m venv venv
+source venv/bin/activate   # En Windows: venv\Scripts\Activate.ps1
 
-# En Linux o macOS:
-source venv/bin/activate
-# En Windows:
-venv\Scripts\activate
-
-# 3. Instalar las dependencias exactas del proyecto
+# 3. Instalar dependencias exactas
 pip install -r requirements.txt
 ```
+
+### Datos necesarios
+Los catálogos FITS originales (`data/raw/`), los mapas SFD98 (`data/dustmaps/`) y los archivos `.parquet` generados (`data/processed/*.parquet`) están excluidos de Git por tamaño:
+
+1. **Mapas de polvo SFD98:**
+   ```bash
+   python scripts/download_dustmaps.py
+   ```
+2. **Catálogos oficiales SDSS DR16Q** en `data/raw/`:
+   * `DR16Q_v4.fits` (Lyke et al. 2020 — SDSS SAS)
+   * `dr16q_prop_May01_2024.fits.gz` (Wu & Shen 2022)
+3. *(Opcional)* Descargar directamente los datasets procesados (`.parquet`) desde el repositorio público de datos en **Zenodo** (añadir enlace/DOI tras subirlos) en `data/processed/` para ejecutar los notebooks `02`–`04` sin reprocesar los FITS originales.
+4. **Ejecutar los notebooks en orden (`01` $\to$ `04`):**
+   ```bash
+   jupyter nbconvert --to notebook --execute --inplace notebooks/01_data_curation_and_delta_colors.ipynb
+   jupyter nbconvert --to notebook --execute --inplace notebooks/02_adaptive_graph_and_diffusion.ipynb
+   jupyter nbconvert --to notebook --execute --inplace notebooks/03_blind_multilambda_validation.ipynb
+   jupyter nbconvert --to notebook --execute --inplace notebooks/04_mc_robustness_and_baselines.ipynb
+   ```
+
+---
+
+## Documentación Adicional
+
+* [SPEC.md](SPEC.md) — Especificación técnica y criterios de validación (*Quality Gates*).
+* [docs/documentation/](docs/documentation/) — Detalles de datos, corrección fotométrica y construcción del grafo.
+* [docs/papers/REFERENCES.md](docs/papers/REFERENCES.md) — Bibliografía organizada por temática.
+* [results/audit/referee_report.md](results/audit/referee_report.md) — Reporte completo de auditoría científica.
+* [paper/manuscript_draft.md](paper/manuscript_draft.md) — Borrador del manuscrito.

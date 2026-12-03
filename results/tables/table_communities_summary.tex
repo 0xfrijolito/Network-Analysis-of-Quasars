@@ -1,0 +1,22 @@
+\begin{table*}
+\centering
+\caption{Photometric and blind multi-wavelength summary of the $K=4$ intrinsic quasar communities recovered in the Primary SDSS DR16Q Optical--NIR--MIR sample ($N_{\mathrm{GCC}} = 31{,}231$; total $N = 31{,}232$ including one non-GCC topological outlier, IRAS~09104+4109). Communities are ordered deterministically by ascending median $\Delta(g-r)$ using strictly photometric features ($\Delta c_b$, $\tilde{\sigma}_b$). Reported photometric values are community medians; Radio (FIRST), BAL ($z \ge 1.5$), and Soft X-ray (XMM/2RXS) detection percentages are blind post-hoc evaluations. SMC dust reddening $E(B-V)$ is fitted to matched-$z$ ($1.2 \le z \le 1.6$, $N = 4{,}898$) 10-band rest-frame composite SEDs relative to \texttt{C0} using the Pei (1992) SMC curve.}
+\label{tab:communities_summary}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lrrrrrrrrrrrr}
+\toprule
+Community & $N$ & Share & $z_{\mathrm{med}}$ & $\Delta(u-g)$ & $\Delta(g-r)$ & $\Delta(W1-W2)$ & $\Delta(g-i)_{\mathrm{aux}}$ & $(W1-W2)_{\mathrm{Vega}}$ & Radio & BAL ($z{\ge}1.5$) & X-ray & SMC $E(B-V)$ \\
+ & & (\%) & & ($\sigma$) & ($\sigma$) & ($\sigma$) & (mag) & (mag) & (\%) & (\%) & (\%) & (mag) \\
+\midrule
+\texttt{C0}: Blue / Hot-Dust Core & 11,718 & 37.5\% & 1.24 & $-0.42$ & $-0.50$ & $+0.45$ & $-0.09$ & 1.23 & 6.4\% & 18.9\% & 22.2\% & $0.000$ (ref.) \\
+\texttt{C1}: Host-Diluted / MIR-Blue & 9,287 & 29.7\% & 1.24 & $-0.23$ & $-0.09$ & $-0.96$ & $+0.00$ & 1.01 & 11.2\% & 22.3\% & 16.7\% & $0.029 \pm 0.004^{\dagger}$ \\
+\texttt{C2}: Mod.-Reddened / Warm-Torus & 6,255 & 20.0\% & 1.37 & $+0.83$ & $+0.66$ & $+0.34$ & $+0.10$ & 1.23 & 10.3\% & 48.4\% & 11.7\% & $0.046 \pm 0.003$ \\
+\texttt{C3}: Dust-Reddened (Red QSOs) & 3,971 & 12.7\% & 1.22 & $+2.69$ & $+2.52$ & $-0.32$ & $+0.45$ & 1.10 & 19.3\% & 64.8\% & 12.5\% & $0.112 \pm 0.005$ \\
+\midrule
+Non-GCC Outlier (\texttt{091345.49+405628.1}) & 1 & $<0.1$\% & 0.44 & $+1.56$ & $+1.54$ & $+8.74$ & $+1.60$ & 2.01 & 100.0\% & -- & 100.0\% & -- \\
+\bottomrule
+\end{tabular}%
+}
+\vspace{2pt}
+\footnotesize{\textit{Notes.} Primary GCC Kruskal--Wallis redshift variance across \texttt{C0}--\texttt{C3} is $\varepsilon^2(z) = 0.00335$ ($H = 107.76$; $134\times$ lower than the single-template v1 baseline). $^{\dagger}$\texttt{C1} vs.\ \texttt{C0} is poorly described by pure SMC reddening ($\mathrm{RMS} = 0.051$~mag) and instead exhibits a pronounced hot-dust-poor MIR deficit ($\Delta m_{W2} = +0.349$~mag). Non-GCC outlier \texttt{091345.49+405628.1} ($z = 0.442$, below the $z \ge 1.5$ C\,\textsc{iv} BAL window) is the hyperluminous Type~2/obscured cD quasar IRAS~09104+4109.}
+\end{table*}

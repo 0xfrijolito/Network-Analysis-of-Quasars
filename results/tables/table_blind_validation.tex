@@ -1,0 +1,55 @@
+\begin{table*}
+\centering
+\caption{Blind multi-wavelength and spectroscopic validation of the Primary 31.2k communities (\texttt{C0}--\texttt{C3}) and continuous Diffusion Map coordinates ($\Psi_1, \Psi_2, \Psi_3$). \textbf{Panel~A:} Exact 1-to-1 matched-control enhancement ratios (\texttt{cKDTree.query\_ball\_point} matcher within $|\Delta z| < 0.05$, $|\Delta \log L_{\mathrm{bol}}| < 0.15$ or $|\Delta W2_0| < 0.25$) with 1,000-iteration paired bootstrap 95\% confidence intervals and Benjamini--Hochberg FDR $q_{\mathrm{BH}}$ (Fisher's exact test) under Scheme~A $(z, \log L_{\mathrm{bol}})$ and dust-free MIR Scheme~C $(z, W2_0, \mathrm{nir\_source})$. \textbf{Panel~B:} Wu \& Shen (2022) spectroscopic Kruskal--Wallis effect sizes ($\varepsilon^2$), BH-FDR $q_{\mathrm{BH}}$, and maximum pairwise Cliff's $|d|$ after 2D quadratic $(z, \log L_{\mathrm{bol}})$ residualization (0 exact \texttt{0.0} sentinels), alongside rank-based partial Spearman correlations $\rho(\Psi_m, Y \mid z, \log L_{\mathrm{bol}})$.}
+\label{tab:blind_validation}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{llrlrcrcc}
+\toprule
+\multicolumn{9}{l}{\textbf{Panel A: 1-to-1 Matched-Control Multi-Wavelength Enhancement Ratios (vs.\ Matched \texttt{C0} Blue Core)}} \\
+\midrule
+Comparison & Blind Observable & \multicolumn{4}{c}{Scheme A: Matched in $(z, \log L_{\mathrm{bol}})$} & \multicolumn{3}{c}{Scheme C: Matched in $(z, W2_0, \mathrm{nir\_source})$} \\
+\cmidrule(lr){3-6}\cmidrule(lr){7-9}
+ & & $N_{\mathrm{pair}}$ & Rate (Tgt vs.\ Ctrl) & Ratio [95\% CI] & $q_{\mathrm{BH}}$ & $N_{\mathrm{pair}}$ & Ratio [95\% CI] & $q_{\mathrm{BH}}$ \\
+\midrule
+\texttt{C3} vs.\ \texttt{C0} & Radio FIRST ($\mathrm{flux} > 0$) & 3,769 & 19.6\% vs.\ 3.8\% & $5.10\times$ [4.36, 6.12] & $3.0\times 10^{-107}$ & 3,586 & $3.46\times$ [3.01, 3.99] & $1.2\times 10^{-72}$ \\
+ & BAL ($z \ge 1.5$) & 1,552 & 64.3\% vs.\ 19.4\% & $3.32\times$ [2.99, 3.68] & $2.9\times 10^{-146}$ & 1,483 & $3.51\times$ [3.16, 3.93] & $4.0\times 10^{-150}$ \\
+ & Classic C\,\textsc{iv} BAL ($\mathrm{BI}_{\mathrm{C\,IV}} > 0$) & 1,552 & 32.3\% vs.\ 3.3\% & $9.82\times$ [7.62, 13.55] & $2.3\times 10^{-110}$ & 1,483 & $8.89\times$ [6.94, 11.88] & $3.1\times 10^{-104}$ \\
+ & Soft X-ray (XMM/2RXS) & 3,769 & 11.6\% vs.\ 19.6\% & $0.59\times$ [0.54, 0.66] & $1.9\times 10^{-21}$ & 3,586 & $0.53\times$ [0.48, 0.59] & $1.5\times 10^{-29}$ \\
+ & PCA Host Detection ($z \le 0.8$) & 1,219 & 61.4\% vs.\ 31.7\% & $1.94\times$ [1.77, 2.12] & $4.9\times 10^{-49}$ & 1,125 & $2.04\times$ [1.86, 2.25] & $3.8\times 10^{-50}$ \\
+\addlinespace[3pt]
+\texttt{C2} vs.\ \texttt{C0} & Radio FIRST ($\mathrm{flux} > 0$) & 6,187 & 10.3\% vs.\ 4.4\% & $2.33\times$ [2.05, 2.69] & $1.9\times 10^{-36}$ & 6,151 & $1.91\times$ [1.69, 2.18] & $1.5\times 10^{-23}$ \\
+ & BAL ($z \ge 1.5$) & 2,796 & 48.3\% vs.\ 19.5\% & $2.47\times$ [2.29, 2.68] & $5.9\times 10^{-116}$ & 2,765 & $2.50\times$ [2.30, 2.72] & $5.0\times 10^{-117}$ \\
+ & Classic C\,\textsc{iv} BAL ($\mathrm{BI}_{\mathrm{C\,IV}} > 0$) & 2,796 & 20.5\% vs.\ 3.0\% & $6.83\times$ [5.56, 8.72] & $1.5\times 10^{-100}$ & 2,765 & $5.47\times$ [4.52, 6.76] & $1.3\times 10^{-87}$ \\
+ & Soft X-ray (XMM/2RXS) & 6,187 & 11.6\% vs.\ 17.8\% & $0.65\times$ [0.60, 0.71] & $6.4\times 10^{-22}$ & 6,151 & $0.63\times$ [0.58, 0.68] & $5.1\times 10^{-26}$ \\
+ & PCA Host Detection ($z \le 0.8$) & 1,612 & 43.9\% vs.\ 29.6\% & $1.48\times$ [1.36, 1.63] & $7.2\times 10^{-17}$ & 1,597 & $1.56\times$ [1.43, 1.72] & $2.6\times 10^{-20}$ \\
+\addlinespace[3pt]
+\texttt{C1} vs.\ \texttt{C0} & Radio FIRST ($\mathrm{flux} > 0$) & 8,143 & 11.9\% vs.\ 4.2\% & $2.85\times$ [2.52, 3.22] & $1.1\times 10^{-75}$ & 6,764 & $3.20\times$ [2.81, 3.68] & $5.2\times 10^{-76}$ \\
+ & BAL ($z \ge 1.5$) & 3,626 & 22.3\% vs.\ 19.1\% & $1.16\times$ [1.06, 1.27] & $1.4\times 10^{-3}$ & 3,215 & $1.19\times$ [1.09, 1.31] & $3.9\times 10^{-4}$ \\
+ & Classic C\,\textsc{iv} BAL ($\mathrm{BI}_{\mathrm{C\,IV}} > 0$) & 3,626 & 3.3\% vs.\ 3.3\% & $1.02\times$ [0.80, 1.32] & $0.95$ & 3,215 & $1.10\times$ [0.84, 1.47] & $0.54$ \\
+ & Soft X-ray (XMM/2RXS) & 8,143 & 16.9\% vs.\ 17.3\% & $0.97\times$ [0.92, 1.03] & $0.49$ & 6,764 & $1.03\times$ [0.97, 1.09] & $0.49$ \\
+ & PCA Host Detection ($z \le 0.8$) & 2,275 & 48.6\% vs.\ 33.6\% & $1.45\times$ [1.36, 1.54] & $1.8\times 10^{-24}$ & 1,734 & $1.51\times$ [1.40, 1.62] & $7.9\times 10^{-22}$ \\
+\midrule
+\multicolumn{9}{l}{\textbf{Panel B: $(z, \log L_{\mathrm{bol}})$-Residualized Spectroscopy (Wu \& Shen 2022) and Diffusion Map Partial Spearman Correlations}} \\
+\midrule
+Blind Physical Tracer & $N_{\mathrm{valid}}$ & Med (\texttt{C0}/\texttt{C3}) & $\varepsilon^2_{(z,L)\text{-res}}$ & $q_{\mathrm{BH}}$ & $\max|d|$ & $\rho(\Psi_1 \mid z,L)$ & $\rho(\Psi_2 \mid z,L)$ & $\rho(\Psi_3 \mid z,L)$ \\
+\midrule
+C\,\textsc{iv} FWHM (km\,s$^{-1}$) & 14,825 & 5461 / 4586 & $0.0809$ & $7.7\times 10^{-259}$ & $0.410$ & $-0.147^{*}$ & $-0.239^{*}$ & $+0.243^{*}$ \\
+H$\beta$ Broad EW (\AA) & 12,309 & 81.0 / 46.2 & $0.0640$ & $2.9\times 10^{-170}$ & $0.432$ & $-0.264^{*}$ & $-0.206^{*}$ & $+0.028^{\dagger}$ \\
+Optical Fe\,\textsc{ii} EW (\AA) & 17,130 & 51.1 / 30.5 & $0.0600$ & $5.1\times 10^{-222}$ & $0.439$ & $-0.297^{*}$ & $-0.227^{*}$ & $+0.012$ \\
+C\,\textsc{iv} EW (\AA) & 14,699 & 30.4 / 26.6 & $0.0372$ & $4.0\times 10^{-118}$ & $0.263$ & $-0.054^{*}$ & $+0.114^{*}$ & $-0.254^{*}$ \\
+H$\beta$ Broad FWHM (km\,s$^{-1}$) & 12,426 & 3587 / 4375 & $0.0288$ & $2.1\times 10^{-77}$ & $0.218$ & $+0.140^{*}$ & $+0.206^{*}$ & $-0.187^{*}$ \\
+[O\,\textsc{iii}] $\lambda 5007$ EW (\AA)$^{\ddagger}$ & 11,382 & 15.1 / 18.8 & $0.0226$ & $1.2\times 10^{-55}$ & $0.203$ & $+0.073^{*}$ & $-0.029^{\dagger}$ & $+0.160^{*}$ \\
+[O\,\textsc{iii}] $\lambda 5007$ FWHM (km\,s$^{-1}$) & 11,426 & 524 / 507 & $0.0132$ & $7.4\times 10^{-33}$ & $0.197$ & $+0.010$ & $-0.107^{*}$ & $+0.129^{*}$ \\
+Mg\,\textsc{ii} Broad EW (\AA) & 26,775 & 28.4 / 25.9 & $0.0175$ & $2.2\times 10^{-101}$ & $0.228$ & $-0.112^{*}$ & $-0.081^{*}$ & $+0.016^{\dagger}$ \\
+$R_{\mathrm{Fe\,II}} = \mathrm{EW}_{\mathrm{Fe\,II}}/\mathrm{EW}_{\mathrm{H}\beta}$ & 11,992 & 0.715 / 0.734 & $0.0008$ & $4.6\times 10^{-3}$ & $0.046$ & $-0.024^{\dagger}$ & $-0.035^{*}$ & $+0.031^{*}$ \\
+$f_{\mathrm{host},5100}$ (cond.\ $>0$)$^{\S}$ & 4,551 & 0.743 / 0.635 & $0.0345$ & $4.0\times 10^{-34}$ & $0.268$ & $-0.196^{*}$ & $-0.004$ & $-0.080^{*}$ \\
+BAL ($z \ge 1.5$, binary) & 12,714 & -- & -- & -- & -- & $+0.359^{*}$ & $+0.155^{*}$ & $+0.203^{*}$ \\
+Radio FIRST (binary) & 31,230 & -- & -- & -- & -- & $+0.150^{*}$ & $+0.101^{*}$ & $-0.050^{*}$ \\
+Soft X-ray (binary) & 31,230 & -- & -- & -- & -- & $-0.115^{*}$ & $-0.073^{*}$ & $-0.030^{*}$ \\
+PCA Host Detection ($z \le 0.8$) & 9,676 & -- & -- & -- & -- & $+0.205^{*}$ & $+0.167^{*}$ & $-0.022^{\dagger}$ \\
+\bottomrule
+\end{tabular}%
+}
+\vspace{2pt}
+\footnotesize{\textit{Notes.} In Panel~B, $^{*}$ denotes $q_{\mathrm{BH}} < 10^{-3}$ and $^{\dagger}$ denotes $10^{-3} \le q_{\mathrm{BH}} < 0.05$. $^{\ddagger}$Linear-EW $(z, \log L_{\mathrm{bol}})$ residualization gives $\varepsilon^2 = 0.0226$ (Table~\ref{tab:benchmark_ablation} compares $\log_{10}$-EW residualization, where SOTA gives $\varepsilon^2 = 0.0131$ and leads all baselines by $2.1\times$--$3.6\times$). $^{\S}$Conditional $f_{\mathrm{host},5100}$ (measured only where PCA host decomposition succeeded, $f_{\mathrm{host},5100} > 0$) decreases from \texttt{C0} ($0.743$) to \texttt{C3} ($0.635$) due to PCA degeneracy between red power-law continua and red host starlight, whereas the unconditional low-$z$ ($z \le 0.8$) host-decomposition detection fraction rises strongly from \texttt{C0} ($30.7\%$) to \texttt{C1} ($45.9\%$) and \texttt{C3} ($61.4\%$, Panel~A).}
+\end{table*}

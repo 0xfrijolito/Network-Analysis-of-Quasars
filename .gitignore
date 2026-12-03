@@ -1,17 +1,14 @@
 # ===========================
-# 📦 ENTORNOS Y DEPENDENCIAS
+# Entornos virtuales y Python
 # ===========================
-# Virtual envs
 venv/
+.venv/
 .env/
 .env.bak/
-.venv/
 __pycache__/
 *.pyc
 *.pyo
 *.pyd
-
-# Configuración de entornos
 .Python
 *.egg-info/
 *.egg
@@ -20,12 +17,23 @@ build/
 dist/
 
 # ===========================
-# 📓 JUPYTER NOTEBOOKS
+# Jupyter Notebooks
 # ===========================
 .ipynb_checkpoints/
 *.nbconvert.ipynb
 
-# No subir catálogos originales pesados
+# ===========================
+# Datos pesados y externos (subir a Zenodo, no a GitHub)
+# ===========================
+data/raw/
+data/pre_processed/
+data/dustmaps/
+data/processed/*.parquet
+
+# PDFs bibliograficos de terceros (se versiona solo docs/papers/REFERENCES.md)
+docs/papers/**/*.pdf
+docs/papers/**/1983ApJ*
+
 *.fits
 *.tsv
 *.h5
@@ -34,16 +42,11 @@ dist/
 *.tar
 *.gz
 
-data/pre_processed/*.csv
-
 # ===========================
-# 🧰 SISTEMAS Y TEMPORALES
+# Sistema operativo y editores
 # ===========================
-# macOS / Linux / Windows
 .DS_Store
 Thumbs.db
-
-# Archivos temporales de editores
 *.swp
 *.swo
 *~
@@ -51,7 +54,7 @@ Thumbs.db
 .idea/
 
 # ===========================
-# 📄 DOCUMENTOS Y COMPILACIONES
+# Compilaciones de documentos
 # ===========================
 paper/*.aux
 paper/*.log
@@ -62,14 +65,9 @@ paper/*.bbl
 paper/*.blg
 paper/*.docx
 
-
 # ===========================
-# 🔐 ARCHIVOS SENSIBLES
+# Archivos sensibles
 # ===========================
-# Nunca subir contraseñas ni tokens
 *.env
 *.key
 *.json
-
-venv
-venv/*
