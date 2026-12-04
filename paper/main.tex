@@ -1,0 +1,445 @@
+% =============================================================================
+% Astronomy & Astrophysics (A&A) Manuscript — Complete Linear Revision
+% Compile with: pdflatex main && bibtex main && pdflatex main && pdflatex main
+% =============================================================================
+\documentclass{aa}
+
+\usepackage{graphicx}
+\usepackage[varg]{txfonts}
+\usepackage{booktabs}
+\usepackage{dblfloatfix}
+\usepackage[colorlinks=true,linkcolor=blue,citecolor=blue,urlcolor=blue]{hyperref}
+
+\bibpunct{(}{)}{;}{a}{}{,}
+
+\begin{document}
+
+\title{Redshift-invariant photometric network analysis of quasars}
+\subtitle{Uncovering intrinsic AGN subpopulations via uncertainty-aware adaptive graphs and diffusion maps on SDSS DR16Q}
+\titlerunning{Redshift-invariant photometric network analysis of quasars}
+
+\author{J.~M.~Ram\'irez\inst{1}}
+\authorrunning{J.~M.~Ram\'irez}
+
+\institute{
+  Departamento de Astronom\'ia, Facultad de Ciencias F\'isicas y Matem\'aticas,
+  Universidad de Concepci\'on, Casilla 160-C, Concepci\'on, Chile\\
+  \email{joramirez2020@udec.cl}
+}
+
+\date{Received --; accepted --}
+
+\abstract
+  % context heading (optional)
+  {Photometric quasar taxonomies across $0.05 < z \le 3.0$ suffer redshift confounding from single-template $K$-corrections, intergalactic attenuation, and heterogeneous flux errors.}
+  % aims heading (mandatory)
+  {We build a blind, redshift-invariant photometric network on SDSS DR16Q to recover continuous gradients and active galactic nucleus (AGN) regimes from broadband colors alone, using redshifts only for baseline standardization.}
+  % methods heading (mandatory)
+  {We unify aperture-calibrated UKIDSS ($S/N \ge 3$) and 2MASS ($\sigma \le 0.50$~mag) with SDSS and WISE in AB ($N = 31{,}173$ Optical--NIR--MIR; $N = 96{,}738$ Optical--MIR) into rolling-median color excesses $\Delta c_b(z)$ and propagated errors $\tilde{\sigma}_b$. We build an error-weighted Continuous $k$-Nearest Neighbor (CkNN) graph ($k_{\mathrm{cand}} = k_{\mathrm{nn}} = 150$, $0.87\%$ truncation, $100\%$ GCC) with a Self-Tuning Heat Kernel, extract Diffusion Maps ($\Psi_1, \Psi_2, \Psi_3$), and fit a spectral Gaussian Mixture Model (GMM). We validate blindly against FIRST radio, $z \ge 1.57$ BALs, 2RXS/XMM X-rays, and \citet{Wu2022} spectroscopy via paired McNemar MIR ($W2_0$), NIR ($K_0$), and optical controls, Monte Carlo runs, photo-$z$ tests, ablations, and six baselines.}
+  % results heading (mandatory)
+  {Random Forest redshift $R^2$ drops from $0.893$ (raw 9D) to $0.114$ (9D $\Delta c_b$) and $0.037$ (3D $\Psi_{1..3}$), cutting redshift confounding $135\times$ ($\varepsilon^2(z) = 0.0033$). Four stable regimes emerge (median $\mathrm{Seed\,ARI} > 0.999$; $\mathrm{Cross}\text{-}k = 0.963$; $Q = 0.520$): Blue Core (\texttt{C0}, $37.2\%$), Host-Diluted/MIR-Blue (\texttt{C1}, $30.3\%$), Warm-Torus (\texttt{C2}, $19.6\%$), and Red QSOs (\texttt{C3}, $12.9\%$), with IRAS~09104+4109 as \#1 peripheral outlier. \texttt{C3} shows FIRST radio ($3.49\times$ MIR, $2.84\times$ NIR, $4.99\times$ optical), BAL ($3.57\times$), 2RXS absorption ($0.46\times$), and SMC dust ($E(B-V) = 0.101$~mag). \texttt{C1} is hot-dust-poor ($\Delta m_{W2} = +0.345$~mag), Population~B, radio-loud ($3.14\times$ MIR; $2.45\times$ NIR), and BAL-normal. Self-excluded Nystr\"om $\mathrm{MC\,ARI} = 0.770$ (zero \texttt{C3}$\to$\texttt{C0} flips); photo-$z$ tests keep $82\text{--}95\%$ precision ($73\text{--}86\%$ recall). Error-weighted $K$-Means (\texttt{B1\_errw}) ties fixed-tail purity ($3.69\times$ vs.\ $\Psi_1$ $3.57\times$), while our graph uniquely delivers native calibration, continuous axes, and calibrated entropy.}
+  % conclusions heading (optional)
+  {Broad-line quasars occupy a continuous unimodal manifold separating dusty blow-out Red QSOs from hot-dust-poor Population~B radio-loud AGNs.}
+
+\keywords{quasars: general -- galaxies: active -- methods: data analysis -- methods: statistical -- catalogs -- surveys}
+
+\maketitle
+
+% =============================================================================
+\section{Introduction}
+\label{sec:intro}
+
+Active Galactic Nuclei (AGNs) and luminous Type~1 quasars exhibit rich multi-wavelength spectral energy distribution (SED) diversity spanning from the rest-frame ultraviolet (UV) accretion disk through the $1\,\mu\mathrm{m}$ inflection to hot-dust torus emission in the mid-infrared \citep[MIR;][]{Richards2006,Krawczyk2013,Padovani2017}. Although broad-line quasars are frequently approximated by a single average composite spectrum \citep{VandenBerk2001,Selsing2016}, three physical regimes generate substantial intrinsic scatter around the canonical blue locus:
+\begin{enumerate}
+  \item \textit{Dust-reddened quasars (Red QSOs):} Optically reddened quasars attenuated by Small Magellanic Cloud (SMC)-like dust \citep[$E(B-V) \gtrsim 0.1$~mag;][]{Richards2003,Glikman2007,Glikman2012,Krawczyk2015}. Redshift- and luminosity-matched studies demonstrate that Red QSOs possess a $\sim 3\times$ higher radio detection rate in FIRST, VLA, and LOFAR surveys arising predominantly from compact, radio-intermediate nuclear shocks or frustrated jets \citep{Klindt2019,Fawcett2020,Rosario2020,Rosario2021}, a monotonic rise in radio detection fraction with line-of-sight dust extinction \citep{Fawcett2023}, and elevated Broad Absorption Line (BAL) outflow fractions \citep{Krawczyk2015}---consistent with a brief, dusty blow-out evolutionary phase.
+  \item \textit{Host-diluted and hot-dust-poor AGNs:} Systems where host-galaxy starlight dilutes the optical--NIR continuum or where the hot-dust covering factor is intrinsically suppressed, shifting MIR colors blueward of the canonical $W1 - W2 \ge 0.8$~mag (Vega) AGN wedge \citep{Stern2012,Assef2018,Richards2006,Krawczyk2013}.
+  \item \textit{The Quasar Main Sequence (Eigenvector~1):} Continuous spectroscopic trends linking optical Fe\,\textsc{ii} emission strength ($R_{\mathrm{Fe\,II}} = \mathrm{EW}_{\mathrm{Fe\,II}}/\mathrm{EW}_{\mathrm{H}\beta}$), broad H$\beta$ full width at half-maximum (FWHM, separating Population~A at $<4{,}000$~km\,s$^{-1}$ from Population~B at $>4{,}000$~km\,s$^{-1}$; \citealt{Sulentic2000}), and [O\,\textsc{iii}]\,$\lambda 5007$ narrow-line emission, unified primarily by Eddington ratio and viewing orientation \citep{Shen2014}.
+\end{enumerate}
+
+With wide-field photometric surveys such as the Vera C.\ Rubin Observatory LSST and \textit{Euclid} poised to observe millions of quasars without immediate spectroscopic follow-up, unsupervised machine learning provides a compelling route to map AGN diversity directly from broadband photometry \citep{Fotopoulou2024}. Yet naive applications of clustering or dimensionality reduction to multi-band quasar catalogs suffer four well-defined methodological failure modes. First, applying a single mean quasar template for $K$-corrections \citep{Hogg2002} leaves severe redshift-dependent residuals as broad emission lines and the $1\,\mu\mathrm{m}$ minimum traverse fixed bandpasses, while intergalactic medium (IGM) Lyman-forest attenuation progressively reddens rest-UV bands at $z \gtrsim 1$. Second, requiring simultaneous detections in shallow auxiliary surveys such as 2MASS and GALEX discards $>99\%$ of SDSS quasars, biasing samples toward rare, bright, unreddened objects. Third, standard Euclidean distances ignore heterogeneous photometric flux errors while fixed-bandwidth Gaussian kernels suffer spectral eigenvector localization in sparse color tails; similarly, density-based clusterers such as HDBSCAN \citep{McInnes2017}---which excel at separating well-isolated inter-class islands such as stars, galaxies, and quasars \citep{Logan2020}---struggle when intra-quasar SEDs occupy a single continuous, unimodal manifold devoid of empty density valleys. Fourth, applying UMAP \citep{McInnes2018} prior to graph construction distorts global pairwise metric geometry and amplifies photometric noise across runs.
+
+To overcome all four failure modes in an end-to-end, reproducible workflow, we develop and audit a strictly blind, redshift-invariant photometric network and Diffusion Maps framework on SDSS DR16Q \citep{Lyke2020}. The paper follows the exact linear sequence of the analysis. In Sect.~\ref{sec:data}, we curate the multi-survey photometry, resolve NIR signal-to-noise and aperture systematics, apply consistent Galactic extinction corrections, transform the colors into adaptive redshift-invariant color excesses $\Delta c_b(z)$, and clean the independent \citet{Wu2022} spectroscopic catalog. In Sect.~\ref{sec:methods}, we construct the two-stage error-weighted Continuous $k$-Nearest Neighbor (CkNN) graph with a Self-Tuning Heat Kernel, extract continuous Diffusion Map coordinates, audit nonlinear redshift predictability across matched dimensionalities, partition the manifold via a probabilistic spectral GMM, and verify scalability on $96{,}738$ Optical--MIR quasars via multiscale Leiden clustering. In Sect.~\ref{sec:validation}, we open the strictly blind multi-wavelength and spectroscopic tracers---FIRST radio, $z \ge 1.57$ BAL outflows, 2RXS/XMM soft X-rays, \citet{Wu2022} emission-line diagnostics, and matched-$z$ SMC dust SEDs---using exact paired McNemar tests across optical, MIR, and NIR matched controls. In Sect.~\ref{sec:benchmarks}, we stress-test the pipeline against self-excluded Monte Carlo noise perturbations, multi-run photometric-redshift errors, component ablations (\texttt{A0}--\texttt{A5}), and six unsupervised baselines (\texttt{B1}--\texttt{B5} plus error-weighted \texttt{B1\_errw}) under both native and fixed tail-size protocols. Finally, Sect.~\ref{sec:discussion} synthesizes the astrophysical implications, manifold continuity, topological anomaly recovery, and transparent limitations, and Sect.~\ref{sec:conclusions} summarizes our conclusions.
+
+% =============================================================================
+\section{Data curation and redshift-invariant color excesses}
+\label{sec:data}
+
+All data curation, survey unification, extinction correction, color-excess standardization, and spectroscopic cleaning steps are executed deterministically (\texttt{SEED = 42}) from public catalogs and verified via inline unit assertions.
+
+\subsection{Sample selection and UKIDSS+2MASS unification}
+
+We begin from the official SDSS DR16Q quasar catalog \citep[\texttt{DR16Q\_v4.fits}, $750{,}414$ spectroscopically confirmed quasars;][]{Lyke2020}. Applying sequential base quality cuts retains quasars in $0.05 < z \le 3.0$ ($710{,}818$, $94.72\%$), with median spectroscopic signal-to-noise $\mathrm{SN\_MEDIAN\_ALL} \ge 10$ ($97{,}273$, $12.96\%$), valid SDSS PSF magnitudes $0 < m_X < 30$ and errors $0 < \sigma_X < 1.0$ across $u,g,r,i,z$ \citep[$96{,}819$, $12.90\%$;][]{Gunn1998,York2000}, and clean WISE photometry $W1, W2 > 0$ with $0 < \sigma_{W1}, \sigma_{W2} < 0.5$ \citep{Wright2010}. These cuts define our \textit{Extended Optical--MIR Sample} of $N = 96{,}738$ quasars ($12.89\%$ of DR16Q), spanning seven bands ($u,g,r,i,z,W1,W2$).
+
+Next, to assemble full 10-band Optical--NIR--MIR coverage ($u,g,r,i,z,J,H,K,W1,W2$) without the $>99\%$ attrition incurred by requiring 2MASS plus GALEX detections, we unify deep UKIDSS forced NIR photometry \citep{Lawrence2007} with 2MASS \citep{Skrutskie2006} on a common AB magnitude scale. Where UKIDSS forced aperture fluxes (\texttt{JFLUX}, \texttt{HFLUX}, \texttt{KFLUX} in $\mathrm{W\,m^{-2}\,Hz^{-1}}$) are present, we convert them directly to AB magnitudes via $f_\nu[\mathrm{Jy}] = 10^{26}\,f_\nu[\mathrm{W\,m^{-2}\,Hz^{-1}}]$ and $m_{\mathrm{AB}} = -2.5\log_{10}(f_\nu / 3631\;\mathrm{Jy})$ \citep{Oke1983}, propagating exact Gaussian flux uncertainties $\sigma_m = (2.5 / \ln 10)\,(\sigma_f / f)$ with a conservative error floor clipped to $[0.005, 0.50]$~mag. Where UKIDSS is absent or fails quality cuts, we fall back to 2MASS (\texttt{JMAG}, \texttt{HMAG}, \texttt{KMAG}) transformed from Vega to AB using the absolute calibration zero-point offsets of \citet{Cohen2003} ($J + 0.894$, $H + 1.374$, $K + 1.840$). WISE Vega magnitudes are likewise converted to AB via $W1 + 2.699$ and $W2 + 3.339$ \citep[Table~1]{Jarrett2011}.
+
+During this unification, we explicitly identify and resolve two observational systematics that would otherwise corrupt downstream error-weighted distances:
+\begin{enumerate}
+  \item \textit{Strict NIR signal-to-noise and upper-limit filtering:} Because UKIDSS provides forced photometry at every SDSS position, requiring only positive flux admits $<1\sigma$ noise fluctuations with unphysical propagated errors (up to $>80$~mag), which an upper error clip would falsely down-error to $0.50$~mag. Requiring $S/N \ge 3.0$ across UKIDSS $J, H, K$ accepts $19{,}397$ of $19{,}453$ positive forced-flux sources (maximum raw UKIDSS magnitude error $0.36$~mag) and rejects $56$ low-$S/N$ forced fluxes (of which $1$ falls back to a valid 2MASS detection and $55$ are excluded). In the 2MASS fallback branch, enforcing finite uncertainties $\sigma_{J,H,K} \le 0.50$~mag rejects $4$ high-error detections and $2{,}368$ 2MASS 95\% upper limits (\texttt{PH\_QUAL='U'}, \texttt{NaN} errors; $2{,}366$ outside positive UKIDSS plus $2$ from rejected low-$S/N$ UKIDSS), which are systematically blue-shifted relative to genuine 2MASS detections by $\Delta\mathrm{med}(J{-}H) = -0.13$~mag ($0.58$ vs.\ $0.71$~mag) and $\Delta\mathrm{med}(J{-}K) = -0.23$~mag ($1.19$ vs.\ $1.42$~mag). This yields our \textit{Primary Optical--NIR--MIR Sample} of $N = 31{,}173$ ($4.2\%$ of DR16Q) 100\%-detected quasars (UKIDSS: $19{,}397$, $62.2\%$; 2MASS: $11{,}776$, $37.8\%$), tracked via a strictly blind survey flag \texttt{nir\_source}.
+  \item \textit{Empirical UKIDSS-to-2MASS aperture cross-calibration:} On the $N = 1{,}162$ quasars simultaneously detected in both UKIDSS ($S/N \ge 3.0$) and 2MASS ($\sigma \le 0.50$~mag), UKIDSS forced aperture magnitudes are systematically fainter than 2MASS total AB magnitudes by nearly achromatic median offsets with $0.24\text{--}0.27$~mag MAD scatter: $\Delta J = +0.259 \pm 0.263$~mag, $\Delta H = +0.310 \pm 0.244$~mag, and $\Delta K = +0.282 \pm 0.274$~mag. Subtracting these median offsets from UKIDSS aligns UKIDSS and 2MASS color-excess medians within $\max|\mathrm{med}(\Delta c_{\mathrm{UK}}) - \mathrm{med}(\Delta c_{\mathrm{2M}})| = 0.21\sigma$ ($z{-}J$). Because constant scalar offsets leave mild magnitude- and redshift-dependent residuals across the overlap ($\rho_{\mathrm{S}}(\Delta J, J_{\mathrm{2MASS}}) = -0.33$, $p = 1.6\times 10^{-30}$; $\rho_{\mathrm{S}}(\Delta H, H_{\mathrm{2MASS}}) = -0.25$, $p = 1.2\times 10^{-17}$; $\rho_{\mathrm{S}}(\Delta K, z) = +0.19$, $p = 3.8\times 10^{-11}$), we keep \texttt{nir\_source} strictly out of training and match on it explicitly during blind MIR and NIR validation.
+\end{enumerate}
+
+For auxiliary diagnostics only (strictly excluded from graph features and clustering), we also convert GALEX \texttt{FUV} and \texttt{NUV} fluxes and inverse variances into \textit{asinh} luptitudes \citep{Lupton1999} with softening parameter $b = 1.042\,\sigma$ ($81{,}423$ FUV and $81{,}992$ NUV measurements in Extended), and compute reference absolute magnitudes $M_{i,\mathrm{ref}}$ assuming a flat $\Lambda$CDM cosmology \citep[$H_0 = 67.66$~km\,s$^{-1}$\,Mpc$^{-1}$, $\Omega_{m,0} = 0.3097$;][]{Planck2020}.
+
+\subsection{Galactic extinction and adaptive color excesses $\Delta c_b(z)$}
+
+Before forming colors, we correct every band for foreground Milky Way dust attenuation using \citet{Schlegel1998} $E(B-V)_{\mathrm{SFD}}$ queried locally via \texttt{sfdmap} with \texttt{scaling=1.0}. We apply the $R_V = 3.1$ coefficients $R_X = A_X / E(B-V)_{\mathrm{SFD}}$ from \citet[][Table~6]{Schlafly2011} for SDSS $u,g,r,i,z$ and UKIRT $J,H,K$ ($u=4.239$, $g=3.303$, $r=2.285$, $i=1.698$, $z=1.263$, $J=0.709$, $H=0.449$, $K=0.302$) together with the empirical WISE coefficients from \citet[][Table~2]{Yuan2013} ($W1=0.18$, $W2=0.16$). Crucially, both tables are calibrated per unit raw $E(B-V)_{\mathrm{SFD}}$ and already absorb the $0.86$ recalibration of \citet{Schlegel1998}; enforcing \texttt{scaling=1.0} (verified by an inline unit test yielding an exact ratio of $0.86$ relative to \texttt{scaling=0.86}) guarantees zero double-scaling. Small constant SDSS-to-AB zero-point shifts in $u$ ($-0.04$~mag) and $z$ ($+0.02$~mag) cancel identically in our subsequent rolling-median color-excess transformation and relative composite SEDs. (For the unused auxiliary GALEX luptitudes, standard \citealt{Wyder2007}/\citealt{Cardelli1989} coefficients $R_{\mathrm{FUV}} = 8.24$, $R_{\mathrm{NUV}} = 8.20$ are applied; cf.\ \citealt{Seibert2005}.)
+
+From the 10 dereddened AB bands, we construct a linearly independent basis of $B = 9$ adjacent colors in the Primary sample ($u{-}g$, $g{-}r$, $r{-}i$, $i{-}z$, $z{-}J$, $J{-}H$, $H{-}K$, $K{-}W1$, $W1{-}W2$) and $B = 6$ adjacent colors in the Extended sample ($u{-}g$ through $z{-}W1$, $W1{-}W2$). Using linearly independent adjacent colors prevents redundant linear combinations from over-weighting specific spectral regions. As illustrated in Fig.~\ref{fig:raw_ug}, raw dereddened colors exhibit strong nonlinear redshift trends as broad emission lines and the Lyman-$\alpha$ forest shift across fixed filters, reaching $|\rho_{\mathrm{S}}(z, c_b)| = 0.643$ ($K{-}W1$) in Primary and $0.833$ ($z{-}W1$) in Extended.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=0.84\columnwidth]{../results/figures/panels/sota_01_delta_color_invariance_a.pdf}
+  \caption{Raw dereddened $(u{-}g)_0$ color versus spectroscopic redshift $z$ in the Primary sample ($N = 31{,}173$), showing strong nonlinear redshift stratification tracked by the adaptive rolling median $m_b(z) \pm s_b(z)$.}
+  \label{fig:raw_ug}
+\end{figure}
+
+To remove this extrinsic redshift trend without assuming a single universal SED template, we generalize the relative-color approach of \citet{Richards2003} and \citet{Krawczyk2015}. Sorting each sample by redshift $z$, we compute for every color $b$ the adaptive rolling median $m_b(z)$ and robust scale $s_b(z) = 1.4826\,\mathrm{MAD}_b(z)$ (using a centered window of $W = 501$ quasars in Primary and $W = 601$ in Extended), and standardize both the color excess and its propagated photometric uncertainty:
+\begin{equation}
+  \Delta c_{i,b} = \frac{c_{i,b} - m_b(z_i)}{s_b(z_i)}, \qquad
+  \tilde{\sigma}_{i,b} = \frac{\sqrt{\sigma_{i,b_1}^2 + \sigma_{i,b_2}^2}}{s_b(z_i)}.
+  \label{eq:delta_color}
+\end{equation}
+As demonstrated in Fig.~\ref{fig:norm_ug}, Eq.~(\ref{eq:delta_color}) flattens the median $(u{-}g)$ locus to zero across $0.05 < z \le 3.0$ while preserving intrinsic color scatter at every epoch. Rolling-window boundary residuals at both redshift extrema remain modest: in Primary, $\max_b |\mathrm{med}(\Delta c_b)| = 0.09\sigma$ at $z < 0.15$ ($N = 408$) and $0.17\sigma$ ($\mathrm{med}\,\Delta(u{-}g) = +0.17$) at $z > 2.90$ ($N = 307$, where steepening Lyman-$\alpha$ absorption enters $u$); in Extended, edge residuals remain $\le 0.10\sigma$ at $z < 0.15$ and $\le 0.02\sigma$ at $z > 2.90$. Extreme excursions ($|\Delta c_{i,b}| > 15$) are transparently flagged (\texttt{is\_extreme\_outlier}: $31$ objects [$0.10\%$] in Primary; $103$ [$0.11\%$] in Extended) rather than silently discarded.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=0.84\columnwidth]{../results/figures/panels/sota_01_delta_color_invariance_d.pdf}
+  \caption{Adaptive normalized color excess $\Delta(u{-}g)$ versus redshift $z$ after applying Eq.~(\ref{eq:delta_color}), flattening the extrinsic redshift trend to zero while retaining intrinsic color dispersion.}
+  \label{fig:norm_ug}
+\end{figure}
+
+Applying Eq.~(\ref{eq:delta_color}) across all nine Primary colors collapses every marginal color--redshift Spearman correlation to $\max_b |\rho_{\mathrm{S}}(z, \Delta c_b)| = 0.018$ ($u{-}g$) in Primary and $0.018$ ($z{-}W1$) in Extended, with zero \texttt{NaN}/\texttt{Inf} entries (Fig.~\ref{fig:delta_invariance}). Because standardizing observed-frame colors enforces flat 1D marginals across $z$ while fixed filters probe shifting rest-frame wavelengths, we explicitly audit both multivariate nonlinear $z$-predictability (Sect.~\ref{sec:methods}) and physical invariance across separate redshift slices (Sect.~\ref{sec:validation}).
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=0.92\columnwidth]{../results/figures/panels/sota_01_delta_color_invariance_g.pdf}
+  \caption{Marginal Spearman correlation $|\rho_{\mathrm{S}}(z, \cdot)|$ before and after Eq.~(\ref{eq:delta_color}) across all nine Primary bands ($N = 31{,}173$), collapsing from up to $0.64$ down to $\le 0.018$.}
+  \label{fig:delta_invariance}
+\end{figure}
+
+\subsection{Cleaning the blind spectroscopic validation catalog}
+
+In parallel, to prepare strictly independent post-hoc spectroscopic validation, we clean the \citet{Wu2022} DR16Q spectroscopic property catalog (May~2024 release, \texttt{dr16q\_prop\_May01\_2024.fits.gz}, $750{,}414$ rows, including PCA host fraction \texttt{FHOST\_5100}). Because unmeasured emission lines and continuum quantities are encoded as exact \texttt{0.0} sentinels, we replace all exact \texttt{0.0} values with \texttt{NaN} across 18 spectral columns plus \texttt{FHOST\_5100}, enforce physical bounds on FWHM, EW, $\log M_{\mathrm{BH}}$, $\log L_{\mathrm{bol}}$, and \texttt{FHOST\_5100} $\in (0, 1]$, and derive $R_{\mathrm{Fe\,II}} = \mathrm{EW}_{\mathrm{Fe\,II}}/\mathrm{EW}_{\mathrm{H}\beta}$ while masking $1{,}573$ out-of-bounds rows ($\le 0$ or $>20$). Automated assertions confirm $0$ remaining exact \texttt{0.0} sentinels across all 20 numeric columns and $100\%$ unique \texttt{SDSS\_NAME} join alignment. Within the Primary $31{,}173$ sample, valid spectroscopic counts are: \texttt{LOGLBOL} ($31{,}172$, $1$ \texttt{NaN}), \texttt{LOGMBH} ($31{,}099$), \texttt{MGII\_BR\_FWHM} ($26{,}721$), \texttt{FEII\_OPT\_EW} ($17{,}113$), \texttt{CIV\_FWHM} ($14{,}781$), \texttt{HBETA\_BR\_FWHM} ($12{,}417$), \texttt{R\_FEII} ($11{,}982$), \texttt{OIII5007\_EW} ($11{,}375$), and conditional \texttt{FHOST\_5100} ($4{,}549$).
+
+% =============================================================================
+\section{Uncertainty-aware graph, diffusion maps, and communities}
+\label{sec:methods}
+
+All graph construction, spectral decomposition, and clustering steps operate strictly on $\Delta c_{i,b}$ and $\tilde{\sigma}_{i,b}$, enforced by inline blindness assertions that forbid any intersection with $z$, FIRST radio, BAL flags, X-ray fluxes, \texttt{nir\_source}, auxiliary magnitudes, or \citet{Wu2022} spectroscopic columns.
+
+\subsection{Two-stage error-weighted CkNN Self-Tuning graph}
+
+To down-weight faint, noisy NIR/MIR measurements relative to high-$S/N$ optical colors, we define the error-weighted pairwise dissimilarity between quasars $i$ and $j$:
+\begin{equation}
+  d_{ij} = \sqrt{\frac{1}{B} \sum_{b=1}^{B} \frac{(\Delta c_{i,b} - \Delta c_{j,b})^2}{\tilde{\sigma}_{i,b}^2 + \tilde{\sigma}_{j,b}^2 + \sigma_{\mathrm{sys}}^2}},
+  \label{eq:errw_dist}
+\end{equation}
+where $B = 9$ (Primary) or $B = 6$ (Extended), and $\sigma_{\mathrm{sys}} = 0.05$ is a small systematic calibration floor expressed in the same dimensionless standardized $\sigma$-units as $\Delta c_{i,b}$ and $\tilde{\sigma}_{i,b}$ (corresponding to $\sim 0.004\text{--}0.011$~mag across bands, preventing division by near-zero uncertainties). Because the pair-dependent denominator violates the triangle inequality, $d_{ij}$ is a heteroscedastic dissimilarity rather than a strict Riemannian metric: evaluating $d_{ij}$ unconstrained over all pairs would disproportionately attract distant, high-uncertainty quasars as artificial hubs. We therefore adopt a two-stage locality-constrained search, first retrieving $k_{\mathrm{cand}} = 150$ Euclidean candidate neighbors in $\Delta c_b$ space via a vectorized \texttt{BallTree} and then re-ranking those candidates using exact parallel Numba evaluation of Eq.~(\ref{eq:errw_dist}) ($5.91$~s for kNN; $12.13$~s total CPU fit time for $N = 31{,}173$, including $3.37$~s CkNN + Lanczos and $2.85$~s GMM). We also audited sensitivity to adjacent-color photometric error covariance ($-\sigma_{\mathrm{band}}^2 / (s_b s_{b+1})$) via a full-$N$ tridiagonal Mahalanobis metric: the leading reddening mode $\Psi_1$ is tightly preserved ($|\mathrm{corr}(v_1)| = 0.930$), while secondary discrete boundaries rotate ($\mathrm{ARI} = 0.182$), a metric sensitivity discussed in Sect.~\ref{sec:discussion}.
+
+Next, we construct a density-adaptive affinity graph. Hard mutual $k$-NN graphs suffer severe tendril eigenvector localization ($\mathrm{GCC} = 94.61\%$ with $1{,}680$ disconnected nodes and $\min \mathrm{Supp}_{\mathrm{eff}} = (\sum_i u_i^4)^{-1}/N = 5.7\times 10^{-4}$ at $k = 17$, worsening to $1.6\times 10^{-4}$ at $k = 25$). Instead, we build a Continuous $k$-Nearest Neighbor (CkNN) sparsity mask motivated by \citet{Berry2019}---whose formal Laplace--Beltrami convergence applies to unweighted CkNN graphs on smooth Riemannian manifolds, and here serves as a robust density-adaptive regularizer---combined with the Self-Tuning Heat Kernel of \citet{ZelnikManor2004}. Defining each quasar's local scale $\sigma_i = d(i, i_{k_{\mathrm{scale}}})$ at its $k_{\mathrm{scale}} = 15$th distinct error-weighted neighbor, we form the directed neighbor matrix $D_{\mathrm{dir}}$ over all $k_{\mathrm{nn}} = k_{\mathrm{cand}} = 150$ candidates, apply union symmetrization $D = \max(D_{\mathrm{dir}}, D_{\mathrm{dir}}^\top)$, retain undirected edge $\{i, j\}$ whenever
+\begin{equation}
+  \frac{d_{ij}}{\sqrt{\sigma_i\,\sigma_j}} < \delta, \qquad \delta = 1.50,
+  \label{eq:cknn}
+\end{equation}
+and assign Self-Tuning affinity weights
+\begin{equation}
+  W_{ij} = \exp\!\left(-\frac{d_{ij}^2}{\sigma_i\,\sigma_j}\right), \qquad W_{ii} = 0.
+  \label{eq:sthk}
+\end{equation}
+Setting $k_{\mathrm{nn}} = k_{\mathrm{cand}} = 150$ is essential to avoid artificial candidate-list truncation: an explicit truncation audit shows that $73.2\%$ of quasars would still satisfy Eq.~(\ref{eq:cknn}) at rank $50$ and $12.0\%$ at rank $120$, whereas at $k_{\mathrm{nn}} = 150$ only $0.87\%$ of nodes hit the candidate cap before $\delta = 1.50$.
+
+The resulting loop-free, symmetric CkNN graph contains $1{,}582{,}025$ undirected edges and achieves $100\%$ connectivity ($N_{\mathrm{GCC}} = 31{,}173$, $0$ disconnected nodes) with globally delocalized eigenmodes ($\mathrm{Supp}_{\mathrm{eff}}[1..6] = [0.070, 0.129, 0.199, 0.191, 0.241, 0.190]$). Weighted node degrees span $[0.19, 136.4]$ (median $21.3$, mean $23.6 \pm 11.5$, $\mathrm{CV} = 0.49$), with only mild noisy-hub correlation ($\rho_{\mathrm{S}}(\overline{\tilde{\sigma}}, w_{\mathrm{deg}}) = +0.25$). Strikingly, the hyperluminous obscured cD galaxy quasar IRAS~09104+4109 (\texttt{SDSS J091345.49+405628.1}, $z = 0.442$, $\Delta(W1{-}W2) = +8.74\sigma$, $\Delta(g{-}i)_{\mathrm{aux}} = +1.60$~mag) is recovered automatically as the \#1 lowest-weighted-degree peripheral outlier in the entire graph ($\mathrm{deg} = 1$, $w_{\mathrm{deg}} = 0.19$).
+
+\subsection{Continuous Diffusion Maps and nonlinear redshift audit}
+
+\input{../results/tables/table_communities_summary.tex}
+
+On the GCC affinity matrix $W$, we compute the smallest $m = 20$ eigenpairs ($0 = \lambda_0 < \lambda_1 \le \dots \le \lambda_{19}$; verified $\lambda_0 < 10^{-10}$) of the symmetric normalized Laplacian $L_{\mathrm{sym}} = I - D^{-1/2} W D^{-1/2}$ \citep{vonLuxburg2007}, which is spectrally equivalent to the Markov random-walk operator $P = D^{-1} W$. Following \citet{Nadler2005} and \citet[][$\alpha = 0$ Fokker--Planck case]{Coifman2006}, we form the continuous Diffusion Map coordinates at diffusion time $t = 1$:
+\begin{equation}
+  \Psi_t(i) = \left(\mu_1^t\,\psi_1(i), \dots, \mu_d^t\,\psi_d(i)\right), \qquad \mu_\ell = 1 - \lambda_\ell, \quad \psi_\ell = D^{-1/2} u_\ell,
+  \label{eq:diffusion}
+\end{equation}
+with eigenvector signs canonicalized strictly using photometric $\Delta(g{-}r)$ and $\Delta(W1{-}W2)$.
+
+Photometrically, the leading three diffusion coordinates parameterize smooth, continuous astrophysical gradients across the manifold (Figs.~\ref{fig:diffusion_comm}--\ref{fig:diffusion_w1w2}): $\Psi_1$ directly tracks optical dust reddening ($\rho_{\mathrm{S}}(\Delta(g{-}r)) = +0.786$, $\rho_{\mathrm{S}}(\Delta(u{-}g)) = +0.716$; Fig.~\ref{fig:diffusion_gr}), $\Psi_2$ tracks the optical-to-MIR host/torus continuum slope ($\rho_{\mathrm{S}}(\Delta(W1{-}W2)) = -0.595$, $\rho_{\mathrm{S}}(\Delta(g{-}r)) = +0.478$), and $\Psi_3$ tracks hot-dust MIR torus strength ($\rho_{\mathrm{S}}(\Delta(W1{-}W2)) = +0.752$, $\rho_{\mathrm{S}}(\Delta(K{-}W1)) = +0.462$; Fig.~\ref{fig:diffusion_w1w2}). Mapping median spectroscopic redshift across $(\Psi_1, \Psi_2)$ in a high-resolution hexbin confirms uniform redshift mixing across the bulk manifold ($|\rho_{\mathrm{S}}(z, \Psi_{1..3})| \le 0.026$, mutual information $[0.014, 0.018, 0.007]$~nats, $|\rho_{\mathrm{S}}(\mathrm{UKIDSS}, \Psi_{1..3})| \le 0.072$; Fig.~\ref{fig:diffusion_z}), with only a narrow low-$z$ host-diluted fringe along the upper-left edge.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=0.86\columnwidth]{../results/figures/panels/sota_02_diffusion_manifold_a.pdf}
+  \caption{Leading Diffusion Map embedding ($\Psi_1$ vs.\ $\Psi_2$, $N_{\mathrm{GCC}} = 31{,}173$, $t = 1$) colored by the four spectral GMM regimes (\texttt{C0}--\texttt{C3}) and their Top-10 core archetypes (stars).}
+  \label{fig:diffusion_comm}
+\end{figure}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=0.86\columnwidth]{../results/figures/panels/sota_02_diffusion_manifold_b.pdf}
+  \caption{High-resolution 2D hexbin map ($\mathrm{gridsize} = 70$, $\mathrm{mincnt} = 3$) of median optical reddening $\Delta(g{-}r)$ across $(\Psi_1, \Psi_2)$, revealing a smooth monotonic reddening axis along $\Psi_1$.}
+  \label{fig:diffusion_gr}
+\end{figure}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=0.86\columnwidth]{../results/figures/panels/sota_02_diffusion_manifold_c.pdf}
+  \caption{High-resolution 2D hexbin map of median MIR color excess $\Delta(W1{-}W2)$ across $(\Psi_1, \Psi_2)$, isolating the blueward hot-dust-poor/host-diluted ridge (\texttt{C1}) along the upper envelope.}
+  \label{fig:diffusion_w1w2}
+\end{figure}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=0.86\columnwidth]{../results/figures/panels/sota_02_diffusion_manifold_d.pdf}
+  \caption{High-resolution 2D hexbin map of median spectroscopic redshift $z$ across $(\Psi_1, \Psi_2)$, confirming uniform bulk redshift mixing ($|\rho_{\mathrm{S}}| \le 0.026$; RF $R^2 = 0.037$ vs.\ $0.893$ raw).}
+  \label{fig:diffusion_z}
+\end{figure}
+
+Because 1D marginal correlations can miss nonlinear multivariate redshift encodings, we conduct a matched-dimensionality 5-fold cross-validated regression audit using both Random Forest (RF) and $k$-NN ($k = 50$) regressors predicting $z$ across five feature spaces:
+\begin{enumerate}
+  \item \textit{Raw 9D dereddened colors:} $\mathrm{RF}\;R^2 = 0.893 \pm 0.003$, $\mathrm{kNN}\;R^2 = 0.937 \pm 0.004$.
+  \item \textit{Raw 9D colors $\to$ 3D PCA} (matched to $\Psi_{1..3}$ dimensionality): $\mathrm{RF}\;R^2 = 0.442 \pm 0.012$, $\mathrm{kNN}\;R^2 = 0.442 \pm 0.011$.
+  \item \textit{9D $\Delta c_b$ (actual graph input):} $\mathrm{RF}\;R^2 = 0.114 \pm 0.012$ ($87.3\%$ reduction vs.\ 9D raw), $\mathrm{kNN}\;R^2 = 0.165 \pm 0.007$ ($82.4\%$ reduction)---quantifying the modest nonlinear joint color--redshift covariance that persists in 9D even when every marginal $|\rho_{\mathrm{S}}| < 0.02$.
+  \item \textit{3D Diffusion Maps $(\Psi_1, \Psi_2, \Psi_3)$:} $\mathrm{RF}\;R^2 = 0.037 \pm 0.002$ ($95.8\%$ reduction vs.\ 9D raw; $91.6\%$ vs.\ matched-dimension 3D PCA), $\mathrm{kNN}\;R^2 = 0.019 \pm 0.003$ ($97.9\%$ vs.\ 9D raw; $95.6\%$ vs.\ 3D PCA).
+  \item \textit{6D Diffusion Maps $(\Psi_{1..6})$:} $\mathrm{RF}\;R^2 = 0.053 \pm 0.003$, $\mathrm{kNN}\;R^2 = 0.040 \pm 0.003$.
+\end{enumerate}
+We also audit sensitivity to the Coifman--Lafon $\alpha = 1$ anisotropic Laplace--Beltrami normalization ($W^{(1)} = D^{-1} W D^{-1}$): the continuous diffusion coordinates remain virtually invariant ($|\rho_{\mathrm{S}}(\Psi_{1..3})| = [0.998, 0.980, 0.975]$, $\Delta\lambda_4^{(\alpha=1)} = 0.027$), whereas discrete GMM boundaries shift moderately ($\mathrm{ARI} = 0.508$, $\mathrm{NMI} = 0.558$), confirming that the continuous manifold axes are more fundamental than any hard partition boundary.
+
+\subsection{Spectral model selection ($K=4$), probabilistic GMM, and 96.7k Leiden scalability}
+
+To coarse-grain the continuous manifold into reproducible regimes, we inspect the leading normalized Laplacian spectrum $\lambda_0 = 0$, $\lambda_1\text{--}\lambda_6 = (0.033, 0.072, 0.092, 0.129, 0.140, 0.145)$ (Fig.~\ref{fig:eigengap}). Beyond the coarse binary dichotomy at $K = 2$ ($\Delta\lambda_2 = 0.040$, red vs.\ blue along $\Psi_1$), the dominant multi-regime spectral eigengap for $K \ge 3$ occurs cleanly at $K = 4$ ($\Delta\lambda_4 = \lambda_4 - \lambda_3 = 0.037$, before collapsing to $\Delta\lambda_5 = 0.011$), separating the orthogonal MIR-torus and host axes ($\Psi_2, \Psi_3$).
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=0.90\columnwidth]{../results/figures/panels/sota_02_eigengap_and_stability_a.pdf}
+  \caption{Leading normalized Laplacian eigenvalues $\lambda_1\text{--}\lambda_{10}$ and spectral eigengaps $\Delta\lambda_K = \lambda_K - \lambda_{K-1}$ for the Primary CkNN graph ($k_{\mathrm{cand}} = k_{\mathrm{nn}} = 150$), showing the coarse binary gap at $K = 2$ ($\Delta\lambda_2 = 0.040$) and the dominant multi-regime gap at $K = 4$ ($\Delta\lambda_4 = 0.037$).}
+  \label{fig:eigengap}
+\end{figure}
+
+Following \citet{Ng2001}, we fit a full-covariance GMM to the row-normalized top-$K$ eigenvectors $[u_0, \dots, u_{K-1}] \in S^{K-1}$ (including the trivial $u_0 \propto D^{1/2}\mathbf{1}$, lying strictly below $\Delta\lambda_K$). To avoid penalizing higher $K$ with fewer EM restarts, we sweep $K \in [3, 10]$ across 15 random seeds using uniform $n_{\mathrm{init}} = 15$ ($\mathrm{max\_iter} = 200$) for every $K$ and for the nominal fit. Because ARI is bounded above at $1$ and heavily left-skewed when $14/15$ seeds converge virtually identically while $1/15$ hits a secondary EM local minimum ($0.865$), we report bounded-safe rank statistics alongside means: at $K = 4$, the $\binom{15}{2} = 105$ pairwise Seed ARIs have median $>0.999$ ($\mathrm{IQR} = [0.9998, 1]$) and $\min = 0.865$ (mean $0.982$; 1-vs-seed0 mean $0.990$, $\min = 0.865$; identical at $n_{\mathrm{init}} = 25$ and median $>0.999$ at $n_{\mathrm{init}} = 50$). Perturbing the local neighborhood scale ($k_{\mathrm{scale}} \in \{10, 20\}$ at $k_{\mathrm{nn}} = 150$) yields $\mathrm{Cross}\text{-}k\,\mathrm{ARI} = 0.963$, and varying diffusion time yields $\mathrm{ARI}(t = 1, 2, 4\text{ vs.\ }0) = 0.921, 0.962, 0.920$ (where $t = 0$ denotes unweighted NJW eigenvectors $\mu_\ell^0 = 1$). Weighted modularity reaches $Q = 0.520$ \citep{Newman2006}, corresponding to $73.8\%$ of the exact weighted-degree volume-share ceiling $Q_{\max,\mathrm{vol}} = 1 - \sum_{c=1}^{4} v_c^2 = 0.705$ \citep[][node-share approximation $Q_{\max,\mathrm{node}} = 0.715$]{Newman2004}.
+
+Figure~\ref{fig:inv_audit} confirms that Kruskal--Wallis redshift confounding stays far below $0.05$ across all $K$, dropping $135\times$ relative to single-template $K$-corrections to $\varepsilon^2(z) = 0.0033$ ($H = 106.1$, $p = 7.6\times 10^{-23}$) at $K = 4$. Residual NIR survey association remains modest ($\chi^2 = 464.1$, $p = 2.9\times 10^{-100}$, $\text{Cram\'er's } V = 0.122$; UKIDSS shares: \texttt{C0} $59.8\%$, \texttt{C1} $69.4\%$, \texttt{C2} $63.3\%$, \texttt{C3} $50.7\%$), reflecting both overlap depth residuals and NIR brightening of Red QSOs crossing the 2MASS flux limit. Ordering regimes deterministically by ascending median $\Delta(g{-}r)$ yields \texttt{C0}--\texttt{C3} (Table~\ref{tab:communities_summary}), together with posterior membership probabilities (\texttt{comm\_prob}), boundary Shannon entropy (\texttt{comm\_entropy}), negative log-likelihood anomaly scores (\texttt{anomaly\_score}), and Top-10 interior core archetypes per regime ($\mathrm{comm\_prob} > 0.999$, cosine similarity $\ge 0.994$). Figure~\ref{fig:umap2d} visualizes the four regimes via a strictly post-hoc 2D UMAP projection of the 9D $\Delta c_b$ space.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=0.90\columnwidth]{../results/figures/panels/sota_02_eigengap_and_stability_c.pdf}
+  \caption{Blind redshift confounding ($\varepsilon^2(z)$, left axis) and NIR survey association (Cram\'er's $V$, right axis) across $K = 3\text{--}10$ spectral GMM partitions, verifying $\varepsilon^2(z) = 0.0033 \ll 0.05$ at $K = 4$.}
+  \label{fig:inv_audit}
+\end{figure}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=0.84\columnwidth]{../results/figures/panels/sota_02_graph_umap2d_a.pdf}
+  \caption{Strictly post-hoc 2D UMAP visualization of the 9D $\Delta c_b$ color-excess space ($N = 31{,}173$) colored by \texttt{C0}--\texttt{C3} and their Top-10 core archetypes (UMAP is never applied prior to graph construction).}
+  \label{fig:umap2d}
+\end{figure}
+
+Finally, to verify scalability without NIR selection, we build a 6-color error-weighted CkNN graph ($k_{\mathrm{cand}} = 50$, $k_{\mathrm{nn}} = 30$, $k_{\mathrm{scale}} = 10$, $\delta = 1.50$) on the $N = 96{,}738$ Extended Optical--MIR sample ($\mathrm{GCC} = 100.0\%$, $1{,}756{,}811$ edges) and apply multiscale Leiden community detection \citep{Traag2019}. Sweeping $\gamma \in [0.15, 0.50]$ identifies optimal resolution $\gamma = 0.20$ (strictly dominating $\gamma = 0.30$ in modularity, redshift invariance, and Primary overlap), recovering $K = 4$ connected communities: \texttt{L0} ($29{,}759$, Blue/Hot-Dust Core), \texttt{L1} ($20{,}101$, Blue/MIR-Moderate), \texttt{L2} ($23{,}122$, Host-Diluted/MIR-Blue), and \texttt{L3} ($23{,}756$, Red QSOs Opt--MIR), with $Q = 0.629$ and $\varepsilon^2(z) = 0.0005$ ($H = 51.0$). On the $31{,}173$ overlapping Primary quasars ($\mathrm{ARI} = 0.373$, $\mathrm{NMI} = 0.390$), $94.3\%$ of Primary Red QSOs (\texttt{C3}) map directly into \texttt{L3}, $89.1\%$ of \texttt{C0} map into \texttt{L0+L1}, and \texttt{L2} mirrors \texttt{C1}.
+
+% =============================================================================
+\section{Blind multi-wavelength and spectroscopic validation}
+\label{sec:validation}
+
+\subsection{Exact paired matched-control Radio, BAL, X-ray, and host validation}
+
+To test whether \texttt{C0}--\texttt{C3} recover genuine astrophysical populations, we perform strictly blind 1-to-1 matched-control comparisons of \texttt{C1}--\texttt{C3} against \texttt{C0} Blue Core controls using exhaustive \texttt{cKDTree.query\_ball\_point} matching without replacement \citep{Klindt2019,Fawcett2023}. Because each target quasar is matched to its own unique control, statistical significance is evaluated using the exact two-sided paired McNemar binomial test on discordant pairs $(n_{10}, n_{01})$ with Benjamini--Hochberg FDR control ($q_{\mathrm{BH}}$), paired with 1,000-iteration paired multinomial bootstrap 95\% confidence intervals (\texttt{seed=42}, shared identically with Sect.~\ref{sec:benchmarks}).
+
+Crucially, because no single luminosity proxy is simultaneously free of optical dust bias and hot-dust-torus variation, we evaluate three complementary primary control schemes (plus optical+survey Scheme~B and Extended 96.7k Scheme~D):
+\begin{enumerate}
+  \item \textit{Scheme~C (Dust-free MIR + Survey):} $|\Delta z| < 0.05$, $|\Delta W2_0| < 0.35$~mag, exact \texttt{nir\_source}. Eliminates optical dust attenuation bias in \texttt{C3} and serves as our primary benchmark control.
+  \item \textit{Scheme~K (Dust-free NIR + Survey):} $|\Delta z| < 0.05$, $|\Delta K_0| < 0.35$~mag, exact \texttt{nir\_source}. Directly audits potential $W2_0$-matching bias on hot-dust-poor \texttt{C1}, since $W2$ enters the clustering features via $(W1{-}W2)$ and \texttt{C1} is intrinsically fainter in $W2_0$.
+  \item \textit{Scheme~A (Optical Bolometric):} $|\Delta z| < 0.05$, $|\Delta \log L_{\mathrm{bol}}| < 0.15$ from \citet{Wu2022} (which uses optical/UV continuum bolometric corrections without intrinsic dust correction, systematically underestimating \texttt{C3} luminosities).
+\end{enumerate}
+
+Following \citet[][Sect.~5]{Lyke2020}, BAL fractions are evaluated strictly at $z \ge 1.57$ where the C\,\textsc{iv} trough lies cleanly within the SDSS/BOSS bandpass (\texttt{BAL}: $(\mathrm{BAL\_PROB} > 0.5) \lor (\mathrm{BI}_{\mathrm{C\,\textsc{iv}}} > 0)$, which has $0.00\%$ false positives with $\mathrm{AI}_{\mathrm{C\,\textsc{iv}}} = 0$; we also report $\mathrm{AI}_{\mathrm{C\,\textsc{iv}}} > 0$ and classic $\mathrm{BI}_{\mathrm{C\,\textsc{iv}}} > 0$). We define the observed-frame optical radio-loudness proxy on FIRST-detected quasars as $\log_{10} R_i = \log_{10}(f_{\mathrm{FIRST}} / f_{i,\mathrm{AB}})$, noting that optical $i$-band dust extinction in \texttt{C3} ($\Delta m_i = +0.416$~mag, Sect.~\ref{sec:sed}) induces a $+0.4\,\Delta m_i = +0.166$~dex upward shift relative to intrinsic $R_i$. Figure~\ref{fig:radio_bal_c} summarizes our primary Scheme~C enhancement ratios anchored at unity, Fig.~\ref{fig:radio_schemes} compares Schemes~A, B, C, and K side by side, and Table~\ref{tab:blind_validation} (Panel~A) archives the full rates, ratios, CIs, and McNemar $q_{\mathrm{BH}}$ values:
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=0.92\columnwidth]{../results/figures/panels/sota_03_radio_bal_xray_matched_a.pdf}
+  \caption{Primary dust-free MIR Scheme~C ($z, W2_0, \mathrm{nir\_source}$) 1-to-1 matched enhancement ratios ($R = \mathrm{Rate}_{\mathrm{Tgt}} / \mathrm{Rate}_{\mathrm{C0}}$) anchored at unity ($1\times$) across FIRST radio, $z \ge 1.57$ BAL, classic $\mathrm{BI}_{\mathrm{C\,\textsc{iv}}} > 0$, and soft X-rays (XMM/2RXS), with 1,000-iteration paired bootstrap 95\% CIs.}
+  \label{fig:radio_bal_c}
+\end{figure}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=0.92\columnwidth]{../results/figures/panels/sota_03_radio_bal_xray_matched_b.pdf}
+  \caption{Cross-scheme matched-control sensitivity across optical Scheme~A, optical+survey Scheme~B, dust-free MIR Scheme~C ($W2_0$), and dust-free NIR Scheme~K ($K_0$), quantifying both the optical dust bias on \texttt{C3} and the $W2_0$ hot-dust-poor bias on \texttt{C1}.}
+  \label{fig:radio_schemes}
+\end{figure}
+
+\begin{itemize}
+  \item \texttt{C3} \textit{(Dust-Reddened Red QSOs, $N = 4{,}020$):} Under dust-free MIR Scheme~C ($N_{\mathrm{pair}} = 3{,}619$, $90.0\%$ matched), FIRST radio detection rises from $5.6\%$ in matched \texttt{C0} to $19.4\%$ in \texttt{C3}---a $3.49\times$ $[3.05, 4.07]$ enhancement ($q_{\mathrm{BH}} = 5.7\times 10^{-77}$), rising to $3.66\times$ inside the sky-defined FIRST NGC+SGC footprint ($96.45\%$ of GCC, capturing $99.91\%$ of detections). Under dust-free NIR Scheme~K ($N = 3{,}795$, $94.4\%$), the excess remains $2.84\times$ $[2.48, 3.30]$ ($18.3\%$ vs.\ $6.5\%$, $q_{\mathrm{BH}} = 4.7\times 10^{-61}$); under Scheme~A ($N = 3{,}802$), it reaches $4.99\times$ $[4.30, 5.90]$ ($19.7\%$ vs.\ $3.9\%$, $q_{\mathrm{BH}} = 8.8\times 10^{-111}$; Scheme~B $4.18\times$). Unmatched radio enhancement also persists within pure UKIDSS ($12.56\%$ vs.\ $2.63\% = 4.77\times$) and pure 2MASS ($26.29\%$ vs.\ $11.95\% = 2.20\times$) separately. At $z \ge 1.57$, BAL incidence surges $3.57\times$ $[3.22, 3.97]$ in Scheme~C ($69.6\%$ vs.\ $19.5\%$, $q_{\mathrm{BH}} = 5.3\times 10^{-146}$; Scheme~K $3.50\times$; Scheme~A $3.32\times$; $\mathrm{AI}_{\mathrm{C\,\textsc{iv}}} > 0$: $3.47\times$ Scheme~C), while classic $\mathrm{BI}_{\mathrm{C\,\textsc{iv}}} > 0$ leaps $8.34\times$ $[6.57, 10.96]$ in Scheme~C ($9.29\times$ Scheme~K; $10.06\times$ Scheme~A). Conversely, soft X-ray detection drops to $0.55\times$ $[0.50, 0.60]$ in Scheme~C ($0.51\times$ Scheme~K; $0.60\times$ Scheme~A). Splitting soft X-rays confirms that uniform all-sky 2RXS drives the deficit ($0.46\times$ Scheme~C, $0.42\times$ Scheme~K, $0.50\times$ Scheme~A; all $q_{\mathrm{BH}} \le 2.8\times 10^{-34}$), whereas pointed XMM-Newton is consistent with unity ($0.90\times$ C, $0.91\times$ K, $0.98\times$ A; all $q_{\mathrm{BH}} > 0.51$).
+  \item \texttt{C2} \textit{(Warm-Torus Transition, $N = 6{,}107$):} Occupies an intermediate dusty-wind regime across every tracer: FIRST radio $1.89\times$ Scheme~C ($1.93\times$ K, $2.33\times$ A), BAL $2.53\times$ ($\mathrm{BI}_{\mathrm{C\,\textsc{iv}}} > 0$: $5.32\times$ C, $6.25\times$ A), soft X-ray $0.62\times$ C ($0.67\times$ A), and low-$z$ host detection $1.51\times$ C ($1.44\times$ A).
+  \item \texttt{C1} \textit{(Host-Diluted/MIR-Blue/Hot-Dust-Poor, $N = 9{,}435$) and $W2_0$ bias quantification:} \texttt{C1} displays a distinct astrophysical profile: strong radio enhancement ($3.14\times$ $[2.72, 3.60]$ Scheme~C, $3.21\times$ in FIRST footprint; $2.91\times$ Scheme~A) with the highest radio-loudness ($\mathrm{med}\,\log_{10} R_i = 1.81$ $[1.77, 1.87]$ vs.\ \texttt{C0} $1.16$, \texttt{C2} $1.12$, \texttt{C3} $1.31$ [$\approx 1.15$ after dust correction]), zero classic $\mathrm{BI}_{\mathrm{C\,\textsc{iv}}} > 0$ excess ($1.02\times$ $[0.78, 1.33]$, $q_{\mathrm{BH}} = 0.94$ Scheme~C; $0.95\times$ Scheme~A), unabsorbed soft X-rays ($1.02\times$, $q_{\mathrm{BH}} = 0.60$ Scheme~C; $0.95\times$ Scheme~A), and $1.53\times$ low-$z$ host detection. Critically, our matching-bias audit shows that because \texttt{C1} is intrinsically hot-dust-poor ($\Delta m_{W2} = +0.345$~mag), matching on $W2_0$ pairs \texttt{C1} with systematically fainter $K_0$ controls ($\mathrm{med}\,\Delta K_0 = -0.270$~mag; $72.5\%$ match rate vs.\ $86.3\%$ in $K_0$). Switching to dust-free NIR Scheme~K reduces \texttt{C1} radio enhancement from $3.14\times$ to $2.45\times$ $[2.19, 2.75]$ ($11.3\%$ vs.\ $4.6\%$, $N = 8{,}139$, $q_{\mathrm{BH}} = 9.4\times 10^{-60}$, $2.50\times$ inside the FIRST footprint), proving both that $W2_0$ matching inflates \texttt{C1} by $\sim 28\%$ and that \texttt{C1}'s intrinsic radio excess remains overwhelming ($>2.4\times$).
+  \item \textit{Redshift-stratified invariance and low-$z$ host paradox:} Stratifying Scheme~C across low-$z$ ($0.05 < z \le 0.8$, $N = 9{,}671$), mid-$z$ ($0.8 < z \le 1.8$, $N = 12{,}114$), and high-$z$ ($1.8 < z \le 3.0$, $N = 9{,}388$) confirms physical invariance at every epoch: \texttt{C3} maintains persistent radio excess ($2.87\times$, $3.82\times$, $4.14\times$), X-ray deficit ($0.49\times$, $0.72\times$, $0.47\times$), and BAL winds ($3.10\times$ mid-$z$; $3.60\times$ high-$z$, $\mathrm{BI}_{\mathrm{C\,\textsc{iv}}}$ $9.70\times$), while \texttt{C1} radio rises from $1.90\times$ (low-$z$) to $3.67\times$ (mid-$z$) and $4.68\times$ (high-$z$) with zero $\mathrm{BI}_{\mathrm{C\,\textsc{iv}}}$ excess ($0.71\times$, $1.11\times$, $q_{\mathrm{BH}} \ge 0.47$). At $z \le 0.8$, direct Scheme~C matching of \texttt{C3} against \texttt{C1} ($N = 1{,}169$) confirms higher PCA host detection in \texttt{C3} ($62.8\%$ vs.\ $50.5\%$, McNemar $p = 6.0\times 10^{-10}$) and higher unconditional median \texttt{FHOST\_5100} ($0.485$ vs.\ $0.328$), whereas the \textit{conditional} median (\texttt{FHOST\_5100} $> 0$, $N = 4{,}549$) decreases from \texttt{C0} ($0.745$) to \texttt{C3} ($0.636$). Two effects drive this paradox: nuclear dust dims the AGN continuum relative to the host (pushing $28.3\%$ of low-$z$ \texttt{C3} below $(W1{-}W2)_{\mathrm{Vega}} < 0.8$, where broad H$\beta$ EW drops from $53.8$~\AA\ to $31.6$~\AA; paralleling \texttt{C1} $69.9$ vs.\ $46.5$~\AA), and reddened continua trigger optical PCA galaxy templates at lower galaxy fractions.
+  \item \textit{Extended 96.7k replication and topological anomalies:} Under Scheme~D ($\gamma = 0.20$), Leiden \texttt{L3} vs.\ \texttt{L0} replicates Radio $2.97\times$ ($N = 22{,}022$), BAL $2.53\times$, $\mathrm{BI}_{\mathrm{C\,\textsc{iv}}}$ $4.96\times$, X-ray $0.66\times$, and Host $1.85\times$, while \texttt{L2} vs.\ \texttt{L0} yields Radio $2.81\times$, Host $1.38\times$, unabsorbed X-rays ($0.99\times$, $q_{\mathrm{BH}} = 0.83$), and suppressed $\mathrm{BI}_{\mathrm{C\,\textsc{iv}}}$ ($0.47\times$). The Top-1\% GMM \texttt{anomaly\_score} $\ge 3.73$ tail ($N = 312$) is $2.05\times$ radio-enriched ($20.83\%$ vs.\ $10.15\%$, $p = 2.9\times 10^{-8}$; $\mathrm{med}\,\log_{10} R_i = 1.88$ vs.\ $1.43$), while the \#1 lowest-weighted-degree peripheral outlier IRAS~09104+4109 is FIRST radio-bright ($6.87$~mJy, $\log_{10} R_i = 1.30$) and X-ray bright (XMM $1.41\times 10^{-12}$, 2RXS $1.68\times 10^{-12}$~erg\,s$^{-1}$\,cm$^{-2}$).
+\end{itemize}
+
+\subsection{Blind spectroscopy, Eigenvector~1, and orthogonal diffusion axes}
+
+Next, we cross-match \texttt{C0}--\texttt{C3} against cleaned \citet{Wu2022} spectroscopy after 2D quadratic $(z, \log L_{\mathrm{bol}})$ residualization (Table~\ref{tab:blind_validation}, Panel~B; $N_{\mathrm{valid}} = 31{,}172$ reflecting one quasar with \texttt{LOGLBOL = NaN}) and verify robustness under dust-free $(z, W2_0)$ residualization ($N = 31{,}173$). Under both controls, strong blind separations persist across UV and optical emission lines (Fig.~\ref{fig:line_fingerprint}): C\,\textsc{iv} FWHM ($\varepsilon^2 = 0.083$ vs.\ $0.076$ dust-free, $\max|d| = 0.41$), H$\beta$ Broad EW ($0.064$ vs.\ $0.055$, $|d| = 0.43$, raw median dropping from $81.3$~\AA\ in \texttt{C0} to $46.4$~\AA\ in \texttt{C3}), optical Fe\,\textsc{ii} EW ($0.061$ vs.\ $0.050$, $|d| = 0.44$, $51.2$ to $30.5$~\AA), C\,\textsc{iv} EW ($0.039$ vs.\ $0.025$, peaking at $39.2$~\AA\ in \texttt{C1}), H$\beta$ Broad FWHM ($0.029$ vs.\ $0.020$), and [O\,\textsc{iii}]\,$\lambda 5007$ EW (linear $0.022$ vs.\ $0.017$; $\log_{10}$-EW $0.012 \to 0.016$). Because \citet{Wu2022} define $\log(L/L_{\mathrm{Edd}}) = \log L_{\mathrm{bol}} - \log M_{\mathrm{BH}} - 38.1$, controlling for $(z, \log L_{\mathrm{bol}})$ renders residualized $\log M_{\mathrm{BH}}$ and $\log(L/L_{\mathrm{Edd}})$ exact algebraic mirror images (both $\varepsilon^2 = 0.0026$); under dust-free $(z, W2_0)$ control, this degeneracy breaks cleanly, revealing separation in $\log(L/L_{\mathrm{Edd}})$ ($\varepsilon^2 = 0.011$, $|d| = 0.18$) while $\log M_{\mathrm{BH}}$ remains negligible ($0.0019$).
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=0.90\columnwidth]{../results/figures/panels/sota_03_stacked_spectra_c.pdf}
+  \caption{Blind $(z, \log L_{\mathrm{bol}})$-residualized shifts across \citet{Wu2022} emission-line properties for \texttt{C1}--\texttt{C3} relative to \texttt{C0} (full Kruskal--Wallis, dust-free $(z, W2_0)$, and partial Spearman statistics in Table~\ref{tab:blind_validation}).}
+  \label{fig:line_fingerprint}
+\end{figure}
+
+Projecting the four photometric regimes onto the Quasar Main Sequence (Eigenvector~1; \citealt{Sulentic2000,Shen2014}) reveals a statistically significant shift in community medians across the canonical $4{,}000$~km\,s$^{-1}$ broad H$\beta$ FWHM boundary despite substantial IQR overlap ($\varepsilon^2 = 0.029$, $|d| = 0.22$). Across all valid H$\beta$ detections ($N = 12{,}417$, Table~\ref{tab:blind_validation} Panel~B), \texttt{C0} ($3{,}583$~km\,s$^{-1}$) and \texttt{C2} ($3{,}615$~km\,s$^{-1}$) lie in Population~A, whereas \texttt{C1} ($4{,}280$~km\,s$^{-1}$) and \texttt{C3} ($4{,}373$~km\,s$^{-1}$) shift into Population~B; restricting to the joint-valid $(R_{\mathrm{Fe\,II}}, \mathrm{H}\beta)$ subset plotted in Fig.~\ref{fig:ev1_mainseq} ($N = 11{,}982$) preserves the identical split and ordering (\texttt{C0} $3{,}605$, \texttt{C2} $3{,}626$ vs.\ \texttt{C1} $4{,}320$, \texttt{C3} $4{,}349$~km\,s$^{-1}$). As a transparent physical diagnostic, $R_{\mathrm{Fe\,II}}$ remains weak ($\varepsilon^2 = 7\times 10^{-4}$ under $(z, L_{\mathrm{bol}})$; $4\times 10^{-4}$ under $(z, W2_0)$) because broadband continuum shifts suppress Fe\,\textsc{ii} EW ($-40.4\%$) and H$\beta$ EW ($-42.9\%$) in lockstep, canceling in their ratio.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=0.88\columnwidth]{../results/figures/panels/sota_03_spectroscopy_ev1_ecdf_a.pdf}
+  \caption{Blind placement of \texttt{C0}--\texttt{C3} on the Quasar Main Sequence (Eigenvector~1; joint valid $N = 11{,}982$ requiring both $R_{\mathrm{Fe\,II}}$ and broad H$\beta$ FWHM), showing community median shifts across the $4{,}000$~km\,s$^{-1}$ Pop~A/B boundary despite broad IQR overlap.}
+  \label{fig:ev1_mainseq}
+\end{figure}
+
+Independently of any discrete clustering, rank-based partial Spearman correlations controlling for $(z, \log L_{\mathrm{bol}})$ (Table~\ref{tab:blind_validation} Panel~B; Fig.~\ref{fig:diff_lollipop}) demonstrate that the first three Diffusion Map coordinates trace orthogonal physical axes, with every primary correlation confirmed under dust-free $(z, W2_0)$ partial control (given in brackets):
+\begin{itemize}
+  \item $\Psi_1$ \textit{(Dust \& Outflow Axis):} Tracks BAL ($+0.376^*$ [$+0.360^*$]), $\mathrm{BI}_{\mathrm{C\,\textsc{iv}}}$ ($+0.326^*$ [$+0.309^*$]), Fe\,\textsc{ii} EW ($-0.298^*$ [$-0.283^*$]), H$\beta$ EW ($-0.261^*$ [$-0.257^*$]), PCA host detection ($+0.204^*$ [$+0.218^*$]), FIRST radio ($+0.151^*$ [$+0.139^*$]), and soft X-rays ($-0.115^*$ [$-0.121^*$]).
+  \item $\Psi_2$ \textit{(Host / Pop~A$\leftrightarrow$B Axis):} Tracks Fe\,\textsc{ii} EW ($-0.231^*$ [$-0.222^*$]), C\,\textsc{iv} FWHM ($-0.230^*$ [$-0.224^*$]), H$\beta$ EW ($-0.207^*$ [$-0.204^*$]), H$\beta$ FWHM ($+0.200^*$ [$+0.173^*$]), BAL ($+0.178^*$ [$+0.178^*$]), and PCA host detection ($+0.168^*$ [$+0.186^*$]).
+  \item $\Psi_3$ \textit{(Hot-Dust Torus / High-Ionization Axis):} Tracks C\,\textsc{iv} EW ($-0.254^*$ [$-0.226^*$]), C\,\textsc{iv} FWHM ($+0.252^*$ [$+0.228^*$]), $\mathrm{BI}_{\mathrm{C\,\textsc{iv}}}$ ($+0.224^*$ [$+0.206^*$]), BAL ($+0.201^*$ [$+0.182^*$]), H$\beta$ FWHM ($-0.195^*$ [$-0.174^*$]), and [O\,\textsc{iii}]\,$\lambda 5007$ EW ($+0.155^*$ [$+0.154^*$]).
+\end{itemize}
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=0.78\textwidth]{../results/figures/panels/sota_03_diffusion_physical_axes_e.pdf}
+  \caption{Three-column diverging lollipop summary of rank-based partial Spearman correlations $\rho(\Psi_k, Y \mid z, L_{\mathrm{bol}})$ between the continuous Diffusion Map coordinates ($\Psi_1, \Psi_2, \Psi_3$) and 18 strictly blind multi-wavelength, host, and \citet{Wu2022} spectroscopic tracers (filled markers denote BH-FDR $q_{\mathrm{BH}} < 0.05$; hollow gray markers denote non-significant correlations).}
+  \label{fig:diff_lollipop}
+\end{figure*}
+
+\subsection{Matched-$z$ composite SEDs and weighted SMC dust fitting}
+\label{sec:sed}
+
+Finally, to test the physical origin of the broadband continuum differences, we construct matched-$z$ ($1.2 \le z \le 1.6$, $N = 4{,}886$, $z_{\mathrm{med}} = 1.39$) 10-band rest-frame composite SEDs relative to \texttt{C0}, anchored at $K_0$ ($\lambda_{K_0,\mathrm{rest}} = 0.914\,\mu\mathrm{m}$) using sample-weighted UKIDSS/2MASS NIR effective wavelengths ($62.2\%$ UKIDSS / $37.8\%$ 2MASS). Using inverse-variance weighted least squares (\texttt{sigma=dm\_err}), we fit the physically anchored 1-parameter \citet{Pei1992} SMC dust attenuation curve $\Delta m(\lambda) = E(B-V)\,[k_{\mathrm{SMC}}(\lambda) - k_{\mathrm{SMC}}(K_0)]$ over the 7 free optical+NIR bands ($u$--$H$, excluding the fixed zero anchor $K_0$ and the MIR torus bands $W1, W2$; Fig.~\ref{fig:stacked_sed}).
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=0.90\columnwidth]{../results/figures/panels/sota_03_stacked_spectra_b.pdf}
+  \caption{Matched-$z$ ($1.2 \le z \le 1.6$, $N = 4{,}886$) relative composite SED residuals against \texttt{C0} anchored at $K_0$, with inverse-variance weighted 1-parameter \citet{Pei1992} SMC dust fits over the 7 free optical+NIR bands ($u$--$H$), distinguishing SMC-reddened \texttt{C3}/\texttt{C2} from hot-dust-poor \texttt{C1} ($\Delta m_{W2} = +0.345$~mag).}
+  \label{fig:stacked_sed}
+\end{figure}
+
+The composite SEDs cleanly separate line-of-sight dust reddening from hot-dust deficiency: \texttt{C3} follows the SMC curve with $E(B-V) = 0.101 \pm 0.007$~mag ($\mathrm{RMS} = 0.064$~mag; 2-parameter free-offset sensitivity check: $0.118 \pm 0.005$~mag, $\mathrm{RMS} = 0.041$~mag; $\Delta m_i = +0.416$~mag, $\Delta m_{W2} = +0.206$~mag), matching the canonical $E(B-V) \gtrsim 0.1$~mag Red QSO threshold \citep{Richards2003,Krawczyk2015}. Across our three redshift slices, \texttt{C3} SMC $E(B-V)$ decreases smoothly from $0.223 \pm 0.032$~mag (low-$z$, boosted by red host starlight) to $0.113 \pm 0.007$~mag (mid-$z$) and $0.084 \pm 0.003$~mag (high-$z$, where optical bands probe rest-UV and flux limits select lighter extinction). \texttt{C2} is cleanly fit by moderate SMC reddening ($E(B-V) = 0.040 \pm 0.003$~mag, $\mathrm{RMS} = 0.038$~mag; 2-param $0.048 \pm 0.003$~mag) with an identical MIR torus ($\Delta m_{W2} = -0.014$~mag). Conversely, \texttt{C1} is poorly described by pure SMC attenuation ($0.031 \pm 0.004$~mag, $\mathrm{RMS} = 0.056$~mag) and is instead dominated by a pronounced hot-dust-poor MIR deficit ($\Delta m_{W2} = +0.345$~mag, persisting at $+0.364\text{--}+0.416$~mag across all three redshift slices).
+
+% =============================================================================
+\section{Monte Carlo robustness, photo-$z$ stress tests, ablations, and baselines}
+\label{sec:benchmarks}
+
+All robustness, ablation, and benchmark experiments are executed on the identical $N = 31{,}173$ Primary GCC sample (exact bit-for-bit reproduction of Sect.~\ref{sec:methods} labels, $\mathrm{ARI} = 1$, measured CPU fit runtime $12.1$~s; zero-noise algebraic Nystr\"om identity verified to $\max|\hat{U} - U_{\mathrm{ref}}| = 4.1\times 10^{-14}$), using the exact unified exhaustive matcher, paired McNemar test, and \texttt{seed=42} paired bootstrap from Sect.~\ref{sec:validation} (yielding identical CIs across Tables~\ref{tab:blind_validation} and~\ref{tab:benchmark_ablation}).
+
+\subsection{Self-excluded Monte Carlo noise propagation and entropy calibration}
+
+To evaluate resilience against real observational noise, we perturb all 10 dereddened magnitudes independently by $\mathcal{N}(0, \sigma_X^2)$ using each quasar's actual survey uncertainties. Because observed DR16Q magnitudes already contain one realization of survey noise, adding $\mathcal{N}(0, \sigma_X^2)$ conservatively doubles total variance ($2\sigma_X^2$) relative to noiseless ground truth. We test two protocols:
+\begin{enumerate}
+  \item \textit{Self-excluded Nystr\"om out-of-sample projection ($M = 50$, $k_{\mathrm{cand}} = 150$, $j \neq i$):} Crucially, we explicitly exclude each perturbed quasar's own unperturbed reference copy ($j \neq i$, consistent with $W_{ii} = 0$); a 5-run audit confirms that leaving $j = i$ unexcluded yields an $86.5\%$ self-neighbor hit rate and inflates $\mathrm{MC\,ARI}$ by $+0.008$ ($0.778$ vs.\ $0.770$). Across $M = 50$ draws, self-excluded Nystr\"om achieves $\mathrm{MC\,ARI} = 0.770 \pm 0.003$ (95\% CI $[0.765, 0.777]$) and $91.1\%$ mean per-object stability ($82.4\%$ at $\ge 0.80$; $74.6\%$ at $\ge 0.90$), with diagonal stabilities \texttt{C0} $93.4\%$, \texttt{C1} $89.8\%$, \texttt{C2} $87.4\%$, and \texttt{C3} $92.8\%$, and zero Red-to-Blue (\texttt{C3}$\to$\texttt{C0}) flips across $201{,}000$ Red QSO draws (Fig.~\ref{fig:mc_conf}).
+  \item \textit{Full end-to-end graph rebuild ($M_{\mathrm{full}} = 10$):} Recomputing the rolling $\Delta c_b(z)$ locus, error-weighted kNN, CkNN graph, Laplacian eigenpairs, and GMM from scratch yields $\mathrm{MC\,ARI} = 0.741 \pm 0.006$ (95\% CI $[0.736, 0.745]$; $89.6\%$ mean stability; $>99.99\%$ mean GCC).
+\end{enumerate}
+
+Crucially, single-pass GMM boundary entropy \texttt{comm\_entropy} accurately calibrates empirical Monte Carlo flip rates ($\rho_{\mathrm{S}} = +0.663$, $p < 10^{-100}$; $+0.736$ inside \texttt{C3}; $+0.593$ against full rebuilds; Fig.~\ref{fig:mc_cal}): core quasars ($H < 0.05$, $N = 26{,}549$) flip in only $4.5\%$ of draws, whereas boundary quasars ($H > 0.50$, $N = 1{,}351$) flip in $45.9\%$.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=0.84\columnwidth]{../results/figures/panels/sota_04_mc_robustness_b.pdf}
+  \caption{Self-excluded Nystr\"om Monte Carlo transition confusion matrix across $M = 50$ photometric-noise realizations ($50 \times 31{,}173$ draws), demonstrating $91.1\%$ mean stability and zero Red-to-Blue (\texttt{C3}$\to$\texttt{C0}) flips.}
+  \label{fig:mc_conf}
+\end{figure}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=0.86\columnwidth]{../results/figures/panels/sota_04_mc_robustness_c.pdf}
+  \caption{Empirical Monte Carlo assignment flip rate versus single-pass analytical GMM Shannon entropy \texttt{comm\_entropy} ($\rho_{\mathrm{S}} = +0.663$), validating calibrated posterior uncertainty from cluster cores ($H < 0.05$: $4.5\%$) to transition zones ($H > 0.50$: $45.9\%$).}
+  \label{fig:mc_cal}
+\end{figure}
+
+\subsection{Photometric-redshift ($z_{\mathrm{phot}}$) stress test}
+
+To evaluate applicability to upcoming purely photometric surveys without spectroscopy, we recompute rolling $\Delta c_b(z_{\mathrm{phot}})$ from scratch across multi-run realizations ($M = 10$ self-excluded Nystr\"om; $M = 3$ FullRebuild), clipping perturbed redshifts to $[0.05, 3.0]$ and evaluating blind Scheme~C enrichments using realistic $z_{\mathrm{phot}}$-based matching alongside $z_{\mathrm{spec}}$-oracle matching:
+\begin{enumerate}
+  \item \textit{Gaussian scatter $\sigma_z = 0.05(1+z)$ ($\approx 255$ clipped at $z = 3.0$):} Nystr\"om yields $\mathrm{ARI} = 0.662 \pm 0.005$, \texttt{C3} precision $95.2\%$, recall $77.5\%$ ($F_1 = 0.854$), and $<0.01\%$ \texttt{C3}$\to$\texttt{C0} flips; FullRebuild yields $\mathrm{ARI} = 0.624 \pm 0.007$, precision $89.6\%$, recall $86.0\%$ ($F_1 = 0.878$), and zero flips. Realistic $z_{\mathrm{phot}}$-matched Scheme~C enrichments survive strongly: Radio $3.35\times / 3.44\times$ and BAL $3.14\times / 3.11\times$ ($z_{\mathrm{spec}}$ oracle: $3.56\times / 3.48\times$ Radio, $3.30\times / 3.33\times$ BAL).
+  \item \textit{Random $10\%$ catastrophic outliers $z_{\mathrm{phot}} \sim U(0.1, 3.0)$ ($\approx 230$ clipped):} Nystr\"om yields $\mathrm{ARI} = 0.593 \pm 0.005$, precision $90.3\%$, recall $72.6\%$ ($F_1 = 0.805$); FullRebuild yields $\mathrm{ARI} = 0.505 \pm 0.016$, precision $82.0\%$, recall $77.7\%$ ($F_1 = 0.798$, $0.12\%$ flips); $z_{\mathrm{phot}}$-matched Scheme~C Radio $3.18\times / 3.30\times$ and BAL $3.26\times / 3.26\times$.
+  \item \textit{Dust-biased $15\%$ upward \texttt{C3} failures ($+1.0\text{--}1.5$ shift; $\approx 439$ clipped):} Nystr\"om yields $\mathrm{ARI} = 0.654 \pm 0.005$, precision $94.4\%$, recall $73.6\%$ ($F_1 = 0.827$, $0.98\%$ flips); FullRebuild yields $\mathrm{ARI} = 0.600 \pm 0.006$, precision $84.1\%$, recall $80.9\%$ ($F_1 = 0.825$, $0.85\%$ flips); $z_{\mathrm{phot}}$-matched Scheme~C Radio $3.21\times / 3.37\times$ and BAL $2.73\times / 2.67\times$ (oracle $3.45\times / 3.50\times$ Radio, $3.19\times / 3.22\times$ BAL).
+\end{enumerate}
+Thus, Red QSO purity ($82\text{--}95\%$) and blind $z_{\mathrm{phot}}$-matched Radio/BAL enrichments remain robust, while completeness (recall) drops to $73\text{--}86\%$, motivating explicit $\sigma_{z_{\mathrm{phot}}}$ propagation in future purely photometric deployments.
+
+\subsection{Component ablations and six-baseline native vs.\ fixed-tail benchmarks}
+
+Finally, we dissect every architectural choice through a component ablation study (\texttt{A0}--\texttt{A5}) and benchmark our full pipeline against six unsupervised baselines (\texttt{B1}--\texttt{B5} plus inverse-median-variance error-weighted $K$-Means \texttt{B1\_errw}) on identical 9D $\Delta c_b$ features, with symmetric full-refit MC runs recomputing the rolling $\Delta c_b(z)$ locus for all full-refit models. To remove native cluster-size bias, we additionally evaluate all methods at an exact fixed tail size ($N_{\mathrm{red}} = 4{,}020$ vs.\ $N_{\mathrm{blue}} = 11{,}611$) ranked by each method's continuous redness score. Figure~\ref{fig:benchmark} presents the dust-free Scheme~C Pareto frontier alongside the fixed-tail summary, while Table~\ref{tab:benchmark_ablation} (Panels~A--C) archives all metrics:
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=0.90\columnwidth]{../results/figures/panels/sota_04_benchmark_and_ablation_f.pdf}
+  \caption{Dust-free MIR Scheme~C physical signal (geometric-mean matched Radio$\times$BAL enrichment) versus Monte Carlo stability ($\mathrm{MC\,ARI}$, showing both self-excluded Nystr\"om and full-rebuild SOTA) across baselines including error-weighted \texttt{B1\_errw}, with the fair fixed-tail Panel~C summary inset.}
+  \label{fig:benchmark}
+\end{figure}
+
+\begin{itemize}
+  \item \textit{Component ablations (Table~\ref{tab:benchmark_ablation}, Panel~A):} Dropping $\Delta c_b(z)$ (\texttt{A0}) inflates $\varepsilon^2(z)$ by $135\times$ ($0.448$ vs.\ $0.0033$). Dropping Self-Tuning (\texttt{A2}, global $\sigma$, $9.3$~s) triggers a $1{,}086\times$ eigenvector localization collapse ($\min \mathrm{Supp}_{\mathrm{eff}} = 6.4\times 10^{-5}$), isolating $n = 354$ extreme outliers while collapsing Scheme~C Radio to $2.28\times$ and [O\,\textsc{iii}] $\varepsilon^2_{\log}$ by $5.4\times$ ($0.0023$ vs.\ $0.012$). Removing photometric error weights (\texttt{A3a} $L_2$, \texttt{A3b} $L_1$) drops $\mathrm{MC\,ARI}$ to $0.527$ and $0.674$, degrades delocalization $6.5\text{--}43\times$, and lowers Scheme~C Radio ($2.27\times / 3.21\times$). Applying UMAP before graph construction (\texttt{A4}, $16.0$~s) collapses $\mathrm{MC\,ARI}$ to $0.300 \pm 0.047$ and degrades Scheme~C Radio ($2.65\times$) and BAL ($2.93\times$). Replacing spectral GMM with hard NJW $K$-Means (\texttt{A5}, $12.2$~s) weakens Scheme~C Radio ($2.38\times$) and BAL ($2.71\times$) while forfeiting calibrated posterior uncertainty (though achieving slightly higher [O\,\textsc{iii}] $\varepsilon^2_{\log} = 0.017$).
+  \item \textit{Fair six-baseline native benchmark (Table~\ref{tab:benchmark_ablation}, Panel~B):} On native clusters under dust-free Scheme~C, SOTA ($3.49\times$ Radio, $3.57\times$ BAL, geometric mean $3.53\times$, $n = 3{,}619$, $12.1$~s) outperforms every unweighted baseline: \texttt{B5} classic 2D cuts ($2.64\times / 3.01\times$, $4\times$ worse $\varepsilon^2(z) = 0.013$, $\mathrm{MC\,ARI} = 0.756$), \texttt{B1} $K$-Means ($2.42\times / 2.82\times$, $\mathrm{MC\,ARI} = 0.531$), \texttt{B4} SOM \citep[$2.10\times / 3.20\times$, $\mathrm{MC\,ARI} = 0.630$;][]{Chen2025}, and \texttt{B2} 9D GMM ($2.47\times / 2.34\times$, whose $4.51\times$ Scheme~A Radio is an optical-$L_{\mathrm{bol}}$ dust artifact on a tiny $n = 783$ tail; $\mathrm{MC\,ARI} = 0.477$). Density-based \texttt{B3} HDBSCAN \citep{McInnes2017,Logan2020} collapses to $100\%$ noise for $\mathrm{min\_cluster\_size} \ge 25$ and $76.5\%$ noise at \texttt{mcs=15, ms=5} ($\mathrm{MC\,ARI} = 0.018$, degenerate secondary cluster $< 50$ quasars marked \texttt{--}). Crucially, adding inverse-median-variance error-weighted $K$-Means (\texttt{B1\_errw}, $3.0$~s) reveals an important result: \texttt{B1\_errw} achieves the highest $\mathrm{MC\,ARI}$ ($0.814$ fixed / $0.808$ symmetric full refit), lowest $\varepsilon^2(z) = 0.0013$, and highest [O\,\textsc{iii}] $\varepsilon^2_{\log} = 0.022$, confirming that photometric error weighting is the primary driver of noise stability---while its native Voronoi red cluster is $3\times$ smaller ($n = 1{,}204$; Radio $3.55\times$, BAL $2.94\times$, native geometric mean $3.23\times$ vs.\ SOTA $3.53\times$).
+  \item \textit{Fixed tail-size comparison (Table~\ref{tab:benchmark_ablation}, Panel~C):} Controlling for cluster size at exact $N_{\mathrm{red}} = 4{,}020$ vs.\ $N_{\mathrm{blue}} = 11{,}611$, \texttt{B1\_errw} achieves a point Scheme~C geometric mean of $3.69\times$ (Radio $3.55\times$ $[3.07, 4.10]$, BAL $3.83\times$ $[3.43, 4.28]$), statistically indistinguishable within overlapping 95\% CIs from SOTA $\Psi_1$ ($3.57\times$: Radio $3.15\times$ $[2.76, 3.65]$, BAL $4.04\times$ $[3.63, 4.51]$) and SOTA Native ($3.53\times$: Radio $3.49\times$ $[3.05, 4.07]$, BAL $3.57\times$ $[3.22, 3.97]$), while all three clearly surpass \texttt{B4} SOM ($3.38\times$), \texttt{B1} ($3.24\times$), \texttt{A5} ($3.03\times$), \texttt{B5} ($2.89\times$), and \texttt{B2} ($2.43\times$). Thus, while \texttt{B1\_errw} offers a fast hard-clustering alternative once error weighting is applied, our CkNN + Diffusion Maps + GMM framework uniquely combines un-tuned native cluster calibration ($3.53\times$ vs.\ $3.23\times$), continuous orthogonal manifold coordinates ($\Psi_1, \Psi_2, \Psi_3$), calibrated posterior uncertainty/entropy, and peripheral topological anomaly detection.
+\end{itemize}
+
+% =============================================================================
+\section{Discussion}
+\label{sec:discussion}
+
+\subsection{Continuous manifold geometry versus discrete modularity}
+
+A key mathematical nuance underpins our weighted modularity ($Q = 0.520$). For $K = 4$ communities with weighted-degree volume shares $v_c = (0.384, 0.316, 0.188, 0.112)$ on our CkNN graph ($\mathrm{CV} = 0.49$), the exact Newman--Girvan ceiling is $Q_{\max,\mathrm{vol}} = 1 - \sum_{c=1}^{4} v_c^2 = 0.705$ \citep{Newman2004,Newman2006}, so $Q = 0.520$ reaches $73.8\%$ of the theoretical bound. Nevertheless, in geometric $k$-NN graphs embedded in continuous feature spaces, high modularity does \textit{not} imply disconnected islands: cutting even a single unimodal Gaussian into four sectors yields $Q \sim 0.5\text{--}0.6$.
+
+Three independent lines of evidence confirm that broad-line quasar SEDs occupy a \textit{continuous, unimodal manifold} without empty density valleys: (1) HDBSCAN (\texttt{B3}) collapses to $76.5\text{--}100\%$ noise on the identical 9D $\Delta c_b$ space; (2) our calibrated GMM entropy shows that transition-zone quasars ($H > 0.50$) flip assignments in $45.9\%$ of noise draws versus $4.5\%$ in cluster cores; and (3) both Coifman--Lafon $\alpha = 1$ normalization and tridiagonal Mahalanobis error covariance leave the continuous diffusion axes tightly invariant ($|\rho_{\mathrm{S}}(\Psi_{1..3})| \ge 0.975$; $|\mathrm{corr}(v_1)| = 0.930$) while shifting discrete partition boundaries ($\mathrm{ARI} = 0.508$ and $0.182$). Consequently, the primary mathematical object recovered here is the continuous manifold parameterized by $(\Psi_1, \Psi_2, \Psi_3)$---whose blind physical partial correlations require no hard partitioning---while \texttt{C0}--\texttt{C3} provide four reproducible coarse-grained regimes validated by spectral stability and multi-wavelength physics.
+
+\subsection{Disentangling two physical pathways to radio emission}
+
+Moving beyond 1D optical redness $\Delta(g{-}i)$ to 9D Optical--NIR--MIR manifold geometry allows our strictly blind framework to separate two fundamentally distinct physical pathways to radio emission in broad-line AGNs:
+\begin{enumerate}
+  \item \textit{Dusty blow-out Red QSOs (\texttt{C0} $\to$ \texttt{C2} $\to$ \texttt{C3}):} A smooth, monotonic sequence of increasing SMC dust reddening ($E(B-V) = 0 \to 0.040 \to 0.101$~mag), rising matched FIRST radio incidence (Scheme~C: $1\times \to 1.89\times \to 3.49\times$; Scheme~K: $1\times \to 1.93\times \to 2.84\times$; Scheme~A: $1\times \to 2.33\times \to 4.99\times$) with moderate radio-loudness ($\mathrm{med}\,\log_{10} R_i = 1.31$, or $\approx 1.15$ after removing the $+0.166$~dex optical extinction shift), surging $z \ge 1.57$ BAL outflows (Scheme~C: $1\times \to 2.53\times \to 3.57\times$; classic $\mathrm{BI}_{\mathrm{C\,\textsc{iv}}}$ up to $8.34\times$ Scheme~C / $10.06\times$ Scheme~A), deepening all-sky 2RXS soft X-ray absorption ($0.46\times$ Scheme~C; combined X-ray $1\times \to 0.62\times \to 0.55\times$), and rising [O\,\textsc{iii}]\,$\lambda 5007$ EW ($15.0 \to 17.7 \to 18.7$~\AA). These properties closely match the compact, wind-driven ISM shock / frustrated-jet blow-out phase established by \citet{Klindt2019}, \citet{Fawcett2020,Fawcett2023}, and \citet{Rosario2020,Rosario2021}.
+  \item \textit{Hot-dust-poor / Population~B radio-loud AGNs (\texttt{C1}):} Strongly radio-enhanced under every control (Scheme~C $3.14\times$; Scheme~K $2.45\times$; Scheme~A $2.91\times$) yet optically unreddened relative to the sample median ($\Delta(g{-}i)_{\mathrm{aux}} = 0.00$), X-ray unabsorbed (Scheme~C $1.02\times$, $q_{\mathrm{BH}} = 0.60$), devoid of classic C\,\textsc{iv} BAL excess (Scheme~C $\mathrm{BI}_{\mathrm{C\,\textsc{iv}}}$ $1.02\times$, $q_{\mathrm{BH}} = 0.94$), hot-dust-poor ($\Delta m_{W2} = +0.345$~mag; \citealt{Richards2006,Stern2012,Krawczyk2013}), residing in Population~B ($\mathrm{FWHM}_{\mathrm{H}\beta} = 4{,}280$~km\,s$^{-1}$ all-H$\beta$ / $4{,}320$~km\,s$^{-1}$ joint EV1; \citealt{Sulentic2000,Shen2014}), and hosting the most radio-loud jets ($\mathrm{med}\,\log_{10} R_i = 1.81$).
+\end{enumerate}
+Simultaneously, pairing graph peripheral-degree diagnostics (recovering IRAS~09104+4109 as the \#1 lowest-weighted-degree node at $w_{\mathrm{deg}} = 0.193$) with GMM log-likelihood tails (Top-1\% \texttt{anomaly\_score} $2.05\times$ radio-enriched) provides a dual-channel discovery engine for rare obscured and transitional AGNs.
+
+\subsection{Limitations and future extensions}
+
+Six transparent limitations guide future extensions of this work:
+\begin{enumerate}
+  \item \textit{Spectroscopic selection bias versus faint survey regimes:} Requiring spectroscopic confirmation and $\mathrm{SN\_MEDIAN\_ALL} \ge 10$ selects bright optical quasars and under-represents faint or heavily obscured AGNs; deploying on deep Rubin LSST and \textit{Euclid} catalogs will test higher-noise regimes where error-weighted distances are even more essential.
+  \item \textit{Photo-$z$ recall drop and $\sigma_{z_{\mathrm{phot}}}$ propagation:} While Sect.~\ref{sec:benchmarks} demonstrates that \texttt{C3} purity ($82\text{--}95\%$) and $z_{\mathrm{phot}}$-matched Radio/BAL enrichments survive photo-$z$ scatter and catastrophic outliers, \texttt{C3} recall drops to $73\text{--}86\%$, motivating explicit propagation of photometric-redshift probability densities $p(z)$ into $\Delta c_b(z)$ and $\tilde{\sigma}_{i,b}$.
+  \item \textit{$W2_0$ versus $K_0$ control-matching trade-off:} Matching on MIR $W2_0$ (Scheme~C) removes optical dust bias on \texttt{C3} but induces a $-0.270$~mag $K_0$ offset on hot-dust-poor \texttt{C1} (reducing \texttt{C1} Radio from $3.14\times$ to $2.45\times$ under Scheme~K), underscoring the necessity of dual dust-free controls when comparing populations with different torus covering factors.
+  \item \textit{Diagonal error metric and density-normalization boundary sensitivity:} Both adjacent-color error covariance (tridiagonal Mahalanobis) and Coifman--Lafon $\alpha = 1$ normalization tightly preserve the continuous diffusion axes while shifting discrete unimodal boundaries, motivating full-covariance flux-space metrics in future iterations.
+  \item \textit{Residual NIR survey heterogeneity and optical PCA degeneracy:} Although overlap calibration limits survey association to $\text{Cram\'er's } V = 0.122$, $0.24\text{--}0.27$~mag overlap scatter and residual magnitude/$z$ slopes persist until uniform deep \textit{Euclid} NIR imaging replaces mixed UKIDSS/2MASS catalogs; similarly, high-resolution LSST/\textit{Euclid} image decomposition is needed to break the optical PCA host/continuum degeneracy in low-$z$ \texttt{C3}, alongside 1D SDSS spectral stacking.
+  \item \textit{Multimodal and deep-learning extensions:} The error-weighted CkNN + Diffusion Maps backbone extends naturally to multilayer missing-band networks \citep{DeDomenico2013}, time-domain AGN variability manifolds \citep{Hemmati2026}, Graph Neural Networks \citep{Jespersen2026}, cross-survey foundation models \citep{Leung2024}, and cross-modal photometric--spectroscopic representations \citep{Parker2024}.
+\end{enumerate}
+
+% =============================================================================
+\section{Conclusions}
+\label{sec:conclusions}
+
+We have constructed, audited, and blindly validated a redshift-invariant photometric network framework on SDSS DR16Q:
+\begin{enumerate}
+  \item Adaptive rolling-median color excesses $\Delta c_b(z)$ over quality-filtered, aperture-calibrated Optical--NIR--MIR photometry ($N = 31{,}173$; Extended $N = 96{,}738$) suppress marginal color--redshift correlation to $|\rho_{\mathrm{S}}| \le 0.018$, reduce nonlinear Random Forest redshift predictability from $R^2 = 0.893$ (raw 9D) to $0.114$ (9D $\Delta c_b$) and $0.037$ (3D $\Psi_{1..3}$), and cut community redshift confounding $135\times$ to $\varepsilon^2(z) = 0.0033$ (Extended Leiden at $\gamma = 0.20$: $0.0005$, $Q = 0.629$, $94.3\%$ \texttt{C3}$\to$\texttt{L3} replication).
+  \item Combining two-stage photometric uncertainty weighting with Berry--Sauer CkNN ($k_{\mathrm{cand}} = k_{\mathrm{nn}} = 150$, $0.87\%$ truncation, $100\%$ GCC), Zelnik-Manor--Perona Self-Tuning affinities, Diffusion Maps, and spectral GMM eliminates the $1{,}086\times$ localization collapse of global-$\sigma$ kernels, attains $Q = 0.520$ ($73.8\%$ of $Q_{\max,\mathrm{vol}} = 0.705$), achieves self-excluded Nystr\"om $\mathrm{MC\,ARI} = 0.770 \pm 0.003$ (full rebuild $0.741 \pm 0.006$; zero \texttt{C3}$\to$\texttt{C0} flips), survives photo-$z$ scatter and catastrophic outliers ($82\text{--}95\%$ \texttt{C3} precision, $73\text{--}86\%$ recall), and provides calibrated posterior entropy ($\rho_{\mathrm{S}} = +0.663$; $4.5\%$ core vs.\ $45.9\%$ boundary flips).
+  \item Exact paired McNemar validation across MIR, NIR, and optical matched controls cleanly disentangles SMC-reddened blow-out Red QSOs (\texttt{C3}: $3.49\times$ MIR / $2.84\times$ NIR / $4.99\times$ optical FIRST radio, $3.57\times$ $z \ge 1.57$ BAL, $8.34\times$/$10.06\times$ $\mathrm{BI}_{\mathrm{C\,\textsc{iv}}}$, $0.46\times$ 2RXS soft X-ray, $E(B-V) = 0.101 \pm 0.007$~mag) from hot-dust-poor Population~B radio-loud AGNs (\texttt{C1}: $\Delta m_{W2} = +0.345$~mag, $3.14\times$ MIR / $2.45\times$ NIR radio, $\mathrm{med}\,\log_{10} R_i = 1.81$, no classic BAL excess), while recovering IRAS~09104+4109 as the \#1 lowest-weighted-degree peripheral outlier.
+  \item Across identical 9D $\Delta c_b$ features, error-weighted $K$-Means (\texttt{B1\_errw}) confirms that error weighting drives MC stability ($\mathrm{MC\,ARI} = 0.814$) and matches our fixed-tail Scheme~C purity ($3.69\times$ vs.\ $\Psi_1$ $3.57\times$ and native $3.53\times$ within overlapping 95\% CIs), whereas our graph framework uniquely delivers un-tuned native cluster calibration ($3.53\times$ vs.\ $3.23\times$), continuous multi-axis physical coordinates, and calibrated soft posterior uncertainty in $12.13$~s on CPU.
+\end{enumerate}
+
+\begin{acknowledgements}
+  This work makes use of public data from the Sloan Digital Sky Survey IV (SDSS-IV), UKIDSS, 2MASS, WISE, GALEX, FIRST, XMM-Newton, and ROSAT, together with the DR16Q spectroscopic property catalog compiled by \citet{Wu2022}. In keeping with the principles of open science, all curated datasets, derived models, tables, figures, and an accessible companion guide are released into the public domain on Zenodo at \url{https://zenodo.org/records/24789469} (DOI: \texttt{10.5281/zenodo.24789469}), alongside the complete self-contained analysis notebooks and documentation at \url{https://github.com/0xfrijolito/Network-Analysis-of-Quasars}, so that anyone may freely reproduce and build upon this work.
+
+  The author wishes to dedicate the deepest recognition to his cat, \mbox{Granola}, who has been his faithful companion not only throughout this research, but across his entire university and academic journey; her companionship inspired not only this paper, but also his enduring commitment to scientific inquiry. Thank you, \mbox{Granola}.
+
+  Finally, and no less importantly, the author is deeply grateful to all his colleagues and friends in the Departments of Physics and Mathematics: without those countless long conversations about physics, mathematics, astronomy, philosophy, and the nature of science itself, the ideas and inspiration behind this investigation would never have come to life.
+\end{acknowledgements}
+
+\bibliographystyle{aa}
+\bibliography{references}
+
+\begin{appendix}
+\onecolumn
+\section{Complete validation, ablation, and benchmark tables}
+\label{app:tables}
+
+This appendix archives the complete quantitative tables supporting Sects.~\ref{sec:validation} and~\ref{sec:benchmarks}: Table~\ref{tab:blind_validation} compiles all exact-paired 1-to-1 matched-control multi-wavelength tests (Schemes~A and~C, with Scheme~K and footprint/X-ray splits summarized in the notes) and $(z, \log L_{\mathrm{bol}})$-residualized spectroscopic and Diffusion Map partial Spearman tests, while Table~\ref{tab:benchmark_ablation} details the full component ablation study (\texttt{A0}--\texttt{A5}), six-baseline benchmark (\texttt{B1}--\texttt{B5} plus \texttt{B1\_errw}), and fixed tail-size comparison (Panel~C).
+
+\input{../results/tables/table_blind_validation.tex}
+
+\input{../results/tables/table_benchmark_ablation.tex}
+\end{appendix}
+
+\end{document}

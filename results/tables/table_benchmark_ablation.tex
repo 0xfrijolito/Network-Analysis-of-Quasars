@@ -1,35 +1,48 @@
-\begin{table*}
+\begin{table}[ht!]
 \centering
-\caption{Ablation study (\texttt{A0}--\texttt{A5}, Panel~A) and fair 5-baseline benchmark (SOTA vs.\ \texttt{B1}--\texttt{B5}, Panel~B) evaluated identically on the Primary GCC sample ($N = 31{,}231$) using the same 9 redshift-invariant color excesses $\Delta c_b$ (and $\tilde{\sigma}_b$ for error-weighted methods; purely photometric $\Delta(g-i)$ and $(W1-W2)_{\mathrm{Vega},0}$ for \texttt{B5}). All partitions are evaluated uniformly with the fast $k{=}15$-capped 1-to-1 $(z, \log L_{\mathrm{bol}})$ matcher (SOTA: $5.03\times$ Radio on $n=3{,}657$, $3.28\times$ BAL on $n=1{,}538$, overlapping the exhaustive \texttt{query\_ball\_point} CIs in Table~\ref{tab:blind_validation}: $5.10\times$ on $n=3{,}769$, $3.32\times$ on $n=1{,}552$) and $\log_{10}$-EW $(z, \log L_{\mathrm{bol}})$ residualization for $[\mathrm{O\,\textsc{iii}}]$.}
+\caption{Component ablation study (\texttt{A0}--\texttt{A5}, Panel~A), fair unsupervised benchmark (\texttt{B1}--\texttt{B5} + error-weighted \texttt{B1\_errw}, Panel~B), and fixed tail-size comparison ($N_{\mathrm{red}} = 4{,}020$ vs.\ $N_{\mathrm{blue}} = 11{,}611$, Panel~C) on identical 9D $\Delta c_b$ features ($N_{\mathrm{GCC}} = 31{,}173$) using the unified Phase~3 exhaustive \texttt{query\_ball\_point} 1-to-1 matcher and exact paired multinomial bootstrap 95\% CIs.}
 \label{tab:benchmark_ablation}
 \resizebox{\textwidth}{!}{%
 \begin{tabular}{lcccccccrr}
 \toprule
-\multicolumn{10}{l}{\textbf{Panel A: Component Ablation Study (\texttt{A0}--\texttt{A5})}} \\
+\multicolumn{10}{l}{\textbf{Panel A: Component Ablation Study (\texttt{A0}--\texttt{A5}, Native Clusters)}} \\
 \midrule
-Variant & $K$ & $\varepsilon^2(z)$ & $\min \mathrm{Supp}_{\mathrm{eff}}$ & MC ARI ($\pm\sigma$) & Matched Radio [95\% CI] ($n$) & Matched BAL [95\% CI] ($n$) & $[\mathrm{O\,\textsc{iii}}]$ $\varepsilon^2_{\log}$ & $R_{\mathrm{Fe\,II}}$ $\varepsilon^2$ & Time (s) \\
+Variant & $K$ & $\varepsilon^2(z)$ & $\min \mathrm{Supp}_{\mathrm{eff}}$ & MC ARI ($\pm\sigma$) & Sch.~A Radio ($n$) & Sch.~C Radio [95\% CI] ($n$) & Sch.~C BAL [95\% CI] ($n$) & $[\mathrm{O\,\textsc{iii}}]$ $\varepsilon^2_{\log}$ & $R_{\mathrm{Fe\,II}}$ $\varepsilon^2$ \\
 \midrule
 \texttt{A0}: v1 Legacy (1-template K-corr, $N{=}5{,}602$) & 5 & 0.44791 & -- & -- & -- & -- & -- & -- & -- \\
-\textbf{\texttt{A1}: SOTA Full ($\Delta c$ + ErrW + CkNN + DM + GMM)} & 4 & 0.00335 & 0.0692 & $0.774 \pm 0.004$ & $5.03\times$ [4.30, 6.01] (3,657) & $3.28\times$ [2.96, 3.66] (1,538) & 0.0131 & 0.0008 & 8.60 \\
-\texttt{A2}: Global-$\sigma$ Heat Kernel (no Self-Tuning)$^{\dagger}$ & 4 & 0.00177 & $6.4\times 10^{-5}$ & $0.790 \pm 0.003$ & $5.38\times$ [3.73, 8.43] (494) & $3.85\times$ [3.00, 5.00] (192) & 0.0026 & 0.0011 & 7.46 \\
-\texttt{A3a}: Unweighted Euclidean $L_2$ (no error weights) & 4 & 0.00056 & 0.0062 & $0.557 \pm 0.003$ & $4.44\times$ [3.67, 5.46] (2,155) & $3.22\times$ [2.86, 3.70] (890) & 0.0036 & 0.0027 & 8.36 \\
-\texttt{A3b}: Unweighted Manhattan $L_1$ (no error weights) & 4 & 0.00117 & 0.0034 & $0.550 \pm 0.003$ & $3.76\times$ [3.11, 4.75] (1,766) & $3.33\times$ [2.89, 3.86] (733) & 0.0033 & 0.0028 & 13.47 \\
-\texttt{A4}: UMAP-before-graph (v1 anti-pattern) & 4 & 0.00024 & 0.3090 & $0.307 \pm 0.050$ & $3.45\times$ [3.05, 3.94] (4,845) & $2.90\times$ [2.66, 3.16] (2,036) & 0.0028 & 0.0020 & 17.18 \\
-\texttt{A5}: NJW $K$-Means on SOTA Diffusion Maps & 4 & 0.00468 & 0.0692 & $0.746 \pm 0.003$ & $3.18\times$ [2.79, 3.64] (6,128) & $2.66\times$ [2.47, 2.86] (2,765) & 0.0171 & 0.0019 & 8.13 \\
+\textbf{\texttt{A1}: SOTA Full ($\Delta c$ + ErrW + CkNN + DM + GMM)} & 4 & 0.00331 & 0.0697 & $0.770 \pm 0.003$ & $4.99\times$ (3,802) & $3.49\times$ [3.05, 4.07] (3,619) & $3.57\times$ [3.22, 3.97] (1,399) & 0.0124 & 0.0009 \\
+\texttt{A2}: Global-$\sigma$ Heat Kernel (no Self-Tuning)$^{\dagger}$ & 4 & 0.00124 & $6.4\times 10^{-5}$ & $0.790 \pm 0.003$ & $6.64\times$ (359) & $2.28\times$ [1.72, 3.33] (354) & $4.61\times$ [3.30, 7.13] (125) & 0.0023 & 0.0017 \\
+\texttt{A3a}: Unweighted Euclidean $L_2$ (no error weights) & 4 & 0.00164 & 0.0108 & $0.527 \pm 0.004$ & $3.79\times$ (2,106) & $2.27\times$ [1.93, 2.67] (2,050) & $3.07\times$ [2.72, 3.51] (791) & 0.0041 & 0.0034 \\
+\texttt{A3b}: Unweighted Manhattan $L_1$ (no error weights) & 4 & 0.00533 & 0.0016 & $0.674 \pm 0.004$ & $5.24\times$ (2,327) & $3.21\times$ [2.72, 3.86] (2,232) & $3.72\times$ [3.25, 4.31] (866) & 0.0046 & 0.0026 \\
+\texttt{A4}: UMAP-before-graph (v1 anti-pattern) & 4 & 0.00307 & 0.3240 & $0.300 \pm 0.047$ & $3.29\times$ (5,505) & $2.65\times$ [2.38, 2.99] (5,299) & $2.93\times$ [2.69, 3.18] (1,992) & 0.0054 & 0.0027 \\
+\texttt{A5}: NJW $K$-Means on SOTA Diffusion Maps & 4 & 0.00464 & 0.0697 & $0.741 \pm 0.003$ & $2.96\times$ (6,297) & $2.38\times$ [2.12, 2.67] (6,237) & $2.71\times$ [2.51, 2.90] (2,542) & 0.0168 & 0.0021 \\
 \midrule
-\multicolumn{10}{l}{\textbf{Panel B: Fair 5-Baseline Unsupervised Benchmark on Identical 9D $\Delta c_b$ ($N = 31{,}231$)}} \\
+\multicolumn{10}{l}{\textbf{Panel B: Fair Unsupervised Benchmark on Identical 9D $\Delta c_b$ ($N = 31{,}173$, Native Clusters)}} \\
 \midrule
-Method & $K$ & $\varepsilon^2(z)$ & Noise \% & MC ARI ($\pm\sigma$) & Matched Radio [95\% CI] ($n$) & Matched BAL [95\% CI] ($n$) & $[\mathrm{O\,\textsc{iii}}]$ $\varepsilon^2_{\log}$ & $R_{\mathrm{Fe\,II}}$ $\varepsilon^2$ & Time (s) \\
+Method & $K$ & $\varepsilon^2(z)$ & Noise \% & MC ARI (Full) & Sch.~A Radio ($n$) & Sch.~C Radio [95\% CI] ($n$) & Sch.~C BAL [95\% CI] ($n$) & $[\mathrm{O\,\textsc{iii}}]$ $\varepsilon^2_{\log}$ & $R_{\mathrm{Fe\,II}}$ $\varepsilon^2$ \\
 \midrule
-\textbf{SOTA: CkNN + Diffusion Maps + GMM (Ours)} & 4 & 0.00335 & 0\% & $0.774 \pm 0.004$ & $5.03\times$ [4.30, 6.01] (3,657) & $3.28\times$ [2.96, 3.66] (1,538) & 0.0131 & 0.0008 & 8.60 \\
-\texttt{B1}: $K$-Means (9D $\Delta c_b$) & 4 & 0.00161 & 0\% & $0.535 \pm 0.003$ & $3.91\times$ [3.27, 4.76] (1,909) & $2.63\times$ [2.34, 3.01] (762) & 0.0036 & 0.0033 & 3.15 \\
-\texttt{B2}: Full-Cov GMM (9D $\Delta c_b$)$^{\ddagger}$ & 4 & 0.00618 & 0\% & $0.543 \pm 0.004$ & $5.94\times$ [4.33, 9.04] (721) & $1.92\times$ [1.59, 2.41] (328) & 0.0062 & 0.0044 & 1.94 \\
-\texttt{B3}: HDBSCAN (9D $\Delta c_b$, \texttt{mcs=15,ms=5})$^{\S}$ & 2 & 0.00000 & 76.6\% & $0.033 \pm 0.026$ & -- & -- & 0.0000 & 0.0000 & 5.48 \\
-\texttt{B4}: SOM ($10{\times}10$ + Ward $K{=}4$) & 4 & 0.00359 & 0\% & $0.535 \pm 0.004$ & $3.58\times$ [2.97, 4.47] (1,693) & $2.94\times$ [2.60, 3.37] (729) & 0.0045 & 0.0013 & 0.37 \\
-\texttt{B5}: Classic 2D Cuts ($\Delta(g-i)$ + $W1{-}W2$) & 4 & 0.01329 & 0\% & $0.757 \pm 0.004$ & $3.33\times$ [2.92, 3.80] (4,200) & $3.12\times$ [2.83, 3.42] (1,651) & 0.0044 & 0.0053 & $<0.01$ \\
+\textbf{SOTA: CkNN + Diffusion Maps + GMM (Ours)} & 4 & 0.00331 & 0\% & $0.770$ ($0.741$) & $4.99\times$ (3,802) & $3.49\times$ [3.05, 4.07] (3,619) & $3.57\times$ [3.22, 3.97] (1,399) & 0.0124 & 0.0009 \\
+\texttt{B1}: $K$-Means (9D $\Delta c_b$) & 4 & 0.00178 & 0\% & $0.531$ ($0.471$) & $4.00\times$ (1,805) & $2.42\times$ [2.08, 2.86] (1,772) & $2.82\times$ [2.47, 3.23] (677) & 0.0037 & 0.0031 \\
+\texttt{B1\_errw}: Inv-Med-Var Weighted $K$-Means$^{\parallel}$ & 4 & 0.00126 & 0\% & $0.814$ ($0.808$) & $5.33\times$ (1,230) & $3.55\times$ [2.88, 4.44] (1,204) & $2.94\times$ [2.57, 3.48] (457) & 0.0215 & 0.0007 \\
+\texttt{B2}: Full-Cov GMM (9D $\Delta c_b$)$^{\ddagger}$ & 4 & 0.00494 & 0\% & $0.477$ ($0.546$) & $4.51\times$ (783) & $2.47\times$ [1.98, 3.15] (710) & $2.34\times$ [1.90, 2.92] (322) & 0.0063 & 0.0038 \\
+\texttt{B3}: HDBSCAN (9D $\Delta c_b$, \texttt{mcs=15,ms=5})$^{\S}$ & 2 & -- & 76.5\% & $0.018$ ($0.018$) & -- & -- & -- & -- & -- \\
+\texttt{B4}: SOM ($10{\times}10$ + Ward $K{=}4$) & 4 & 0.00116 & 0\% & $0.630$ (--) & $3.64\times$ (471) & $2.10\times$ [1.66, 2.77] (471) & $3.20\times$ [2.57, 4.20] (171) & 0.0029 & 0.0005 \\
+\texttt{B5}: Classic 2D Cuts ($\Delta(g-i)$ + $W1{-}W2$) & 4 & 0.01330 & 0\% & $0.756$ (--) & $3.31\times$ (4,287) & $2.64\times$ [2.34, 3.02] (4,133) & $3.01\times$ [2.73, 3.32] (1,530) & 0.0044 & 0.0054 \\
+\midrule
+\multicolumn{10}{l}{\textbf{Panel C: Fair Fixed Tail-Size Comparison (Exact Top $N_{\mathrm{red}} = 4{,}020$ Reddest vs.\ Top $N_{\mathrm{blue}} = 11{,}611$ Bluest Controls)}} \\
+\midrule
+Continuous Redness Score & \multicolumn{4}{l}{Score Definition} & Sch.~A Radio ($n$) & Sch.~C Radio [95\% CI] ($n$) & Sch.~C BAL [95\% CI] ($n$) & \multicolumn{2}{r}{Sch.~C GMean} \\
+\midrule
+\textbf{SOTA (Native \texttt{C3} vs.\ \texttt{C0})} & \multicolumn{4}{l}{Unsupervised GMM partition ($N_{\mathrm{C3}}{=}4{,}020$)} & $4.99\times$ (3,802) & $3.49\times$ [3.05, 4.07] (3,619) & $3.57\times$ [3.22, 3.97] (1,399) & \multicolumn{2}{r}{$3.53\times$} \\
+\textbf{SOTA ($\Psi_1$ Diffusion Axis)} & \multicolumn{4}{l}{Leading diffusion eigenvector $\Psi_1$} & $4.56\times$ (3,857) & $3.15\times$ [2.76, 3.65] (3,719) & $4.04\times$ [3.63, 4.51] (1,454) & \multicolumn{2}{r}{$3.57\times$} \\
+\texttt{B1\_errw}: Inv-Med-Var $K$-Means & \multicolumn{4}{l}{Centroid distance $d_{\mathrm{blue}} - d_{\mathrm{red}}$} & $4.85\times$ (3,816) & $\mathbf{3.55\times}$ [3.07, 4.10] (3,613) & $3.83\times$ [3.43, 4.28] (1,365) & \multicolumn{2}{r}{$\mathbf{3.69\times}$} \\
+\texttt{B4}: SOM ($10{\times}10$ + Ward) & \multicolumn{4}{l}{Prototype distance $d_{\mathrm{blue}} - d_{\mathrm{red}}$} & $4.02\times$ (3,853) & $2.70\times$ [2.38, 3.08] (3,723) & $\mathbf{4.25\times}$ [3.80, 4.79] (1,413) & \multicolumn{2}{r}{$3.38\times$} \\
+\texttt{B1}: Unweighted $K$-Means & \multicolumn{4}{l}{Centroid distance $d_{\mathrm{blue}} - d_{\mathrm{red}}$} & $4.67\times$ (3,848) & $2.77\times$ [2.42, 3.18] (3,671) & $3.80\times$ [3.40, 4.29] (1,362) & \multicolumn{2}{r}{$3.24\times$} \\
+\texttt{A5}: NJW $K$-Means (DM) & \multicolumn{4}{l}{Spectral centroid distance $d_{\mathrm{blue}} - d_{\mathrm{red}}$} & $3.18\times$ (3,971) & $2.68\times$ [2.31, 3.11] (3,930) & $3.43\times$ [3.10, 3.83] (1,631) & \multicolumn{2}{r}{$3.03\times$} \\
+\texttt{B5}: Classic 2D Cuts & \multicolumn{4}{l}{Optical color excess $\Delta(g - i)$} & $3.38\times$ (3,832) & $2.47\times$ [2.17, 2.82] (3,613) & $3.38\times$ [3.02, 3.80] (1,298) & \multicolumn{2}{r}{$2.89\times$} \\
+\texttt{B2}: Full-Cov GMM (9D $\Delta c_b$) & \multicolumn{4}{l}{Log-posterior ratio $\ln P_{\mathrm{red}} - \ln P_{\mathrm{blue}}$} & $3.87\times$ (3,893) & $2.70\times$ [2.35, 3.14] (3,329) & $2.18\times$ [1.98, 2.42] (1,344) & \multicolumn{2}{r}{$2.43\times$} \\
 \bottomrule
 \end{tabular}%
 }
-\vspace{2pt}
-\footnotesize{\textit{Notes.} SOTA full end-to-end graph rebuild MC ARI ($M_{\mathrm{full}}=10$, recomputing rolling $\Delta c(z)$, kNN, CkNN, \texttt{eigsh}, and GMM from scratch) is $0.738 \pm 0.006$ (95\% CI $[0.734, 0.743]$). $^{\dagger}$\texttt{A2} (Global-$\sigma$) suffers a $1{,}080\times$ eigenvector localization collapse ($\min \mathrm{Supp}_{\mathrm{eff}} = 6.4\times 10^{-5}$), isolating $n=494$ outliers while collapsing $[\mathrm{O\,\textsc{iii}}]$ $\varepsilon^2_{\log}$ by $5.1\times$. $^{\ddagger}$\texttt{B2} (Direct 9D GMM) achieves $5.94\times$ Radio solely on a $5.1\times$ smaller extreme tail ($n=721$), at the cost of collapsing BAL enrichment to $1.92\times$ ($n=328$) and dropping MC ARI by $-0.23$. $^{\S}$\texttt{B3} (HDBSCAN) collapses to $100\%$ noise ($K=0$) for all $\texttt{min\_cluster\_size} \ge 25$ on the continuous unimodal quasar manifold; even at $\texttt{mcs}=15, \texttt{ms}=5$, $76.6\%$ of quasars are labeled noise ($K=2$: $7{,}282 + 15$). All photometric methods yield weak $(z,L)$-residualized $R_{\mathrm{Fe\,II}}$ $\varepsilon^2$ ($0.0008$--$0.0053$) because dust/host continuum dilution suppresses Fe\,\textsc{ii} EW ($-40\%$) and H$\beta$ EW ($-43\%$) in lockstep. Runtimes are exact persisted CPU wall-clock timings from \texttt{benchmark\_comparison.csv} and \texttt{ablation\_study.csv}.}
-\end{table*}
+\tablefoot{Evaluated uniformly with the exact Phase~3 exhaustive \texttt{query\_ball\_point} 1-to-1 matcher, exact paired McNemar binomial test, and exact paired multinomial bootstrap 95\% CIs ($N_{\mathrm{boot}}=1{,}000$, seed~42) under both Scheme~A ($|\Delta z|<0.05$, $|\Delta\log L_{\mathrm{bol}}|<0.15$) and dust-free MIR Scheme~C ($|\Delta z|<0.05$, $|\Delta W2_0|<0.35\;\mathrm{mag}$, exact \texttt{UKIDSS}/\texttt{2MASS} survey; BAL evaluated at $z \ge 1.57$). MC ARI in Panel~B reports fixed-model projection ($M=50$; self-excluded Nystr\"om $j \neq i$ with $k_{\mathrm{cand}}=150$ for SOTA) with symmetric full end-to-end refit recomputing the rolling $\Delta c_b(z)$ locus ($M=10$) in parentheses. $^{\dagger}$\texttt{A2} suffers a $1{,}086\times$ localization collapse ($\min\mathrm{Supp}_{\mathrm{eff}}=6.4\times 10^{-5}$), isolating $n=354$ outliers. $^{\parallel}$\texttt{B1\_errw} scales each $\Delta c_b$ by $1/\sqrt{\mathrm{med}(\sigma_b^2)+\sigma_{\mathrm{sys}}^2}$, confirming that error weighting drives MC stability while lacking soft posteriors, calibrated entropy, and manifold coordinates. $^{\ddagger}$\texttt{B2} reaches $4.51\times$ Scheme~A Radio solely via optical-$L_{\mathrm{bol}}$ dust bias on a small $n=783$ tail; under dust-free Scheme~C it drops to $2.47\times$ ($n=710$). $^{\S}$\texttt{B3} collapses to $76.5\%$ noise (degenerate secondary cluster $<50$ quasars) on the continuous unimodal manifold; degenerate metrics are marked \texttt{--}. All tied/top values in Panel~C are bolded fairly at 2-decimal precision.}
+\end{table}
